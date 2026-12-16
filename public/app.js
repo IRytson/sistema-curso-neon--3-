@@ -1,0 +1,323 @@
+"use strict";
+const $ = s => document.querySelector(s);
+const app = $("#app"), CFG = window.CONFIG || {};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const data = d => new Date(d).toLocaleDateString("pt-BR", {day:"numeric", month:"long", year:"numeric"});
+let perfil = null, vez = 0;
+
+/* ---------- utilidades ---------- */
+async function api(acao, dados = {}) {
+  let r, j;
+  try {
+    r = await fetch("/api", { method: "POST", headers: { "Content-Type": "application/json", "x-app": "1" }, body: JSON.stringify({ acao, ...dados }) });
+    j = await r.json();
+  } catch { throw new Error("Sem conexão com o servidor. Tente de novo."); }
+  if (!r.ok) {
+    if (r.status === 401 && perfil) { perfil = null; rota(); }
+    throw new Error(j.erro);
+  }
+  return j.dados;
+}
+const traduz = e => e?.message || "Algo deu errado. Tente de novo.";
+let alvoMsg = null;
+function msg(texto, ok) { const el = alvoMsg?.isConnected ? alvoMsg : $("#msg"); if (el) { el.textContent = texto; el.className = "msg " + (ok ? "ok" : "bad"); } }
+const msg2 = t => { $("#senha-nova").textContent = t; };
+function form(sel, fn) {
+  const f = $(sel);
+  f.onsubmit = async e => {
+    e.preventDefault();
+    alvoMsg = f.querySelector("[role=status]");
+    const b = e.submitter || f.querySelector("button"); b.disabled = true; msg("");
+    try { await fn(Object.fromEntries(new FormData(f)), f); }
+    catch (err) { msg(traduz(err)); }
+    b.disabled = false;
+  };
+}
+function confirmar(botao, fn) {              // dois cliques para apagar
+  botao.onclick = async () => {
+    if (!botao.dataset.c) { botao.dataset.c = 1; botao.textContent = "Clique de novo para apagar"; return; }
+    try { await fn(); } catch (e) { msg(traduz(e)); }
+  };
+}
+// o título só é trocado automaticamente se o campo estiver vazio ou ainda tiver o título anterior do vídeo
+const confirm_titulo = (campo) => campo.dataset.auto === campo.value;
+const ir = h => { if (location.hash === h) rota(); else location.hash = h; };
+
+/* texto da aula: parágrafos, ```blocos de código```, `código` e **negrito** */
+function formatar(txt) {
+  return String(txt).replace(/\r/g, "").split("```").map((parte, i) => i % 2
+    ? `<pre>${esc(parte.replace(/^\n|\n$/g, ""))}</pre>`
+    : parte.split(/\n{2,}/).filter(p => p.trim()).map(p => `<p>${esc(p.trim())
+        .replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>")}</p>`).join("")
+  ).join("");
+}
+function midia(v) {
+  if (!/^https:\/\//i.test(v || "")) return "";
+  const y = v.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
+  if (y) return `<iframe src="https://www.youtube-nocookie.com/embed/${y[1]}" title="Vídeo da aula" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  if (/\.mp4(\?|$)/i.test(v)) return `<video src="${esc(v)}" controls></video>`;
+  return `<p><a href="${esc(v)}" target="_blank" rel="noopener">Assistir ao vídeo da aula</a></p>`;
+}
+
+/* ---------- conta ---------- */
+function telaEntrar(modo = "entrar") {
+  const t = { entrar:["Entrar","Entrar"], criar:["Criar conta de aluno","Criar conta"] }[modo];
+  app.innerHTML = `<section class="card estreito"><h1>${t[0]}</h1><form id="f">
+    ${modo === "criar" ? `<label>Nome completo (vai no certificado)<input name="nome" required minlength="2" maxlength="80" autocomplete="name"></label>` : ""}
+    <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+    <label>Senha<input name="senha" type="password" required minlength="6" autocomplete="${modo === "criar" ? "new-password" : "current-password"}"></label>
+    <p id="msg" role="status"></p><button class="btn">${t[1]}</button></form>
+    <p class="row"><button class="link" data-m="${modo === "entrar" ? "criar" : "entrar"}">${modo === "entrar" ? "Criar conta" : "Já tenho conta"}</button></p>
+    ${modo === "entrar" ? `<p class="mut">Professor e aluno entram por aqui. Esqueceu a senha? Peça uma nova ao professor.</p>` : ""}</section>`;
+  app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => telaEntrar(b.dataset.m));
+  form("#f", async v => { await api(modo === "criar" ? "cadastrar" : "entrar", v); await sessao(); });
+}
+function telaSenha() {
+  app.innerHTML = `<section class="card estreito"><h1>Trocar senha</h1><form id="f"><label>Senha atual<input name="atual" type="password" required autocomplete="current-password"></label><label>Senha nova<input name="nova" type="password" minlength="6" required autocomplete="new-password"></label><p id="msg" role="status"></p><button class="btn">Salvar senha</button></form><p><a href="#/">Voltar</a></p></section>`;
+  form("#f", async (v, f) => { await api("trocarSenha", v); f.reset(); msg("Senha trocada.", true); });
+}
+
+/* ---------- aluno ---------- */
+async function inicio(v) {
+  if (perfil.papel === "professor") return painel(v);
+  const cursos = await api("cursos");
+  if (v !== vez) return;
+  app.innerHTML = `<h1>Olá, ${esc(perfil.nome.split(" ")[0])}</h1><div class="cards">${cursos.map(c =>
+    `<article class="card"><h2>${esc(c.titulo)}</h2><p>${esc(c.descricao)}</p><p class="mut">${c.total} aulas, ${c.horas} h. ${c.feitas} concluídas.</p><progress max="${c.total || 1}" value="${c.feitas}" aria-label="Progresso"></progress><a class="btn" href="#/curso/${c.id}">${c.feitas ? "Continuar curso" : "Começar curso"}</a></article>`
+  ).join("") || "<p>Nenhum curso publicado ainda. Volte quando o professor liberar o primeiro.</p>"}</div>`;
+}
+
+async function curso(v, id, aulaId) {
+  const { curso: c, aulas, feitas: ids } = await api("curso", { id });
+  if (v !== vez) return;
+  if (!c) { app.innerHTML = `<p>Curso não disponível. <a href="#/">Voltar aos cursos</a></p>`; return; }
+  const feitas = new Set(ids);
+  let livre = aulas.findIndex(a => !feitas.has(a.id)); if (livre < 0) livre = aulas.length;
+  const n = aulas.filter(a => feitas.has(a.id)).length;
+  let i = aulaId === "certificado" ? aulas.length : aulas.findIndex(a => a.id === +aulaId);
+  if (i < 0 || (i > livre && !feitas.has(aulas[i]?.id))) i = livre;
+  const item = (href, num, titulo, feita, pode, k) => `<li class="${feita ? "feita" : ""}"><a href="${href}" class="${pode ? "" : "trava"}" ${pode ? "" : 'tabindex="-1" aria-disabled="true"'} ${k === i ? 'aria-current="step"' : ""}><span class="n">${feita ? "✓" : num}</span>${esc(titulo)}</a></li>`;
+  app.innerHTML = `<p><a href="#/">Todos os cursos</a></p><h1>${esc(c.titulo)}</h1><p class="mut">${n} de ${aulas.length} aulas concluídas</p><progress max="${aulas.length || 1}" value="${n}" aria-label="Progresso"></progress>
+  <div class="grid"><nav aria-label="Aulas"><ol class="trilha">${aulas.map((a, k) => item(`#/curso/${c.id}/${a.id}`, k + 1, a.titulo, feitas.has(a.id), k <= livre || feitas.has(a.id), k)).join("")}${item(`#/curso/${c.id}/certificado`, "★", "Certificado", false, aulas.length > 0 && livre === aulas.length, aulas.length)}</ol></nav><section class="card" id="conteudo"></section></div>`;
+  const box = $("#conteudo");
+  if (!aulas.length) { box.textContent = "Este curso ainda não tem aulas."; return; }
+  if (i === aulas.length) return certificado(v, box, c);
+
+  const a = aulas[i], feita = feitas.has(a.id), prox = i + 1 < aulas.length ? `#/curso/${c.id}/${aulas[i + 1].id}` : `#/curso/${c.id}/certificado`;
+  box.innerHTML = `<h2>${esc(a.titulo)}</h2>${midia(a.video)}${formatar(a.conteudo)}<hr><div id="quiz">
+    ${feita ? `<p class="msg ok">Questão respondida corretamente.</p><a class="btn" href="${prox}">Continuar</a>`
+            : `<button class="btn" id="vi">Concluí a aula, ver questão</button>`}</div>`;
+  if (a.tipo === "codigo") {
+    if (feita) $("#quiz").insertAdjacentHTML("beforebegin", `<p class="msg ok">Exercício concluído. <a href="${prox}">Continuar</a></p>`);
+    return exercicio(c, a, feita);
+  }
+  if (feita) return;
+  $("#vi").onclick = () => {
+    $("#quiz").innerHTML = `<form id="f"><fieldset><legend>${esc(a.pergunta)}</legend>${a.opcoes.map((o, k) => `<label class="opt"><input type="radio" name="r" value="${k}" required><span>${esc(o)}</span></label>`).join("")}</fieldset><p id="msg" role="status"></p><button class="btn">Responder</button></form>`;
+    form("#f", async d => {
+      const r = await api("responder", { aula_id: a.id, resposta: +d.r });
+      if (r.certa) ir(`#/curso/${c.id}/${a.id}`); else msg("Ainda não." + (r.dica ? " Dica: " + r.dica : ""));
+    });
+  };
+}
+
+/* exercício de código: compilado e corrigido no servidor */
+function exercicio(c, a, feita) {
+  const chave = `codigo:${perfil.id}:${a.id}`;
+  let salvo = null; try { salvo = localStorage.getItem(chave); } catch {}
+  const abrir = () => {
+    $("#quiz").innerHTML = `<h3>Exercício</h3>${formatar(a.pergunta)}<form id="f"><label>Seu código (Java)<textarea name="codigo" class="editor" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(salvo ?? a.codigo_inicial)}</textarea></label>
+      <p class="mut">Tab recua o código. Para sair do editor pelo teclado, aperte Esc e depois Tab.</p>
+      <div class="row"><button class="btn">Executar e corrigir</button><button type="button" class="btn sec" id="reset">Restaurar código</button></div><p id="msg" role="status"></p><div id="saida"></div></form>`;
+    const t = $(".editor"), guardar = () => { try { localStorage.setItem(chave, t.value); } catch {} };
+    t.oninput = guardar;
+    let soltar = false;
+    t.onkeydown = e => {
+      if (e.key === "Escape") { soltar = true; return; }
+      if (e.key === "Tab" && !e.shiftKey && !soltar) { e.preventDefault(); t.setRangeText("    ", t.selectionStart, t.selectionEnd, "end"); guardar(); }
+      soltar = false;
+    };
+    $("#reset").onclick = () => { t.value = a.codigo_inicial; guardar(); };
+    form("#f", async d => {
+      msg("Compilando e executando…", true); $("#saida").innerHTML = "";
+      const r = await api("corrigir", { aula_id: a.id, codigo: d.codigo });
+      const bloco = (titulo, x) => x ? `<h3>${titulo}</h3><pre>${esc(x)}</pre>` : "";
+      msg(r.certa ? "Passou no teste." : `Ainda não passou. ${r.status || ""}${r.dica ? " Dica: " + r.dica : ""}`, r.certa);
+      $("#saida").innerHTML = bloco("Erro", r.erro) + bloco("Sua saída", r.saida) + (r.certa ? "" : bloco("Saída esperada", r.esperada));
+      if (r.certa) {
+        const li = document.querySelector('.trilha a[aria-current]')?.parentElement; li?.classList.add("feita");
+        $("#saida").insertAdjacentHTML("beforeend", `<button type="button" class="btn" id="seguir">Continuar</button>`);
+        $("#seguir").onclick = () => {
+          const links = [...document.querySelectorAll(".trilha a")], k = links.findIndex(l => l.hasAttribute("aria-current"));
+          ir(links[k + 1].getAttribute("href"));
+        };
+        history.replaceState(null, "", `#/curso/${c.id}/${a.id}`);
+      }
+    });
+  };
+  if (feita || salvo !== null) return abrir();
+  $("#quiz").innerHTML = `<button class="btn" id="vi">Concluí a aula, ver exercício</button>`;
+  $("#vi").onclick = abrir;
+}
+
+/* ---------- certificado ---------- */
+async function certificado(v, box, c) {
+  box.innerHTML = "Gerando certificado…";
+  try {
+    const codigo = await api("certificado", { curso_id: c.id });
+    await mostrarCertificado(v, box, codigo);
+  } catch (e) { box.innerHTML = `<p class="msg bad">${esc(traduz(e))}</p>`; }
+}
+async function mostrarCertificado(v, box, codigo) {
+  const r = await api("validar", { codigo });
+  if (v !== vez) return;
+  if (!r) { box.innerHTML = `<h2>Certificado não encontrado</h2><p>Confira o código <code>${esc(codigo)}</code>.</p>`; return; }
+  const link = `${location.origin}${location.pathname}#/validar/${r.codigo}`;
+  box.innerHTML = `<h2>Certificado válido</h2><p>${esc(r.nome)} concluiu ${esc(r.curso_titulo)} em ${data(r.emitido_em)}.</p><canvas width="1600" height="1130" role="img" aria-label="Certificado de ${esc(r.nome)}"></canvas><div class="row"><button class="btn" id="bx">Baixar PNG</button></div><p class="mut">Link de validação: <a href="${esc(link)}">${esc(link)}</a></p>`;
+  try { await Promise.race([Promise.all([document.fonts.load('700 80px "Space Grotesk"'), document.fonts.load("400 30px Inter")]), new Promise(s => setTimeout(s, 2000))]); } catch {}
+  const cv = box.querySelector("canvas"), x = cv.getContext("2d");
+  x.fillStyle = "#fbfaf6"; x.fillRect(0, 0, 1600, 1130);
+  x.strokeStyle = "#0b7a6e"; x.lineWidth = 18; x.strokeRect(40, 40, 1520, 1050); x.lineWidth = 2; x.strokeRect(70, 70, 1460, 990);
+  x.textAlign = "center";
+  const t = (s, y, z, cor, peso = 400) => { do { x.font = `${peso} ${z}px ${peso > 400 ? '"Space Grotesk"' : "Inter"}, sans-serif`; z -= 2; } while (x.measureText(s).width > 1320 && z > 16); x.fillStyle = cor; x.fillText(s, 800, y); };
+  t((CFG.escola || "").toUpperCase(), 190, 30, "#0b7a6e", 700);
+  t("Certificado de conclusão", 310, 76, "#14262b", 700);
+  t("Certificamos que", 420, 32, "#566a70");
+  t(r.nome, 540, 88, "#14262b", 700);
+  x.fillStyle = "#d9a12b"; x.fillRect(500, 580, 600, 5);
+  t(`concluiu o curso ${r.curso_titulo}`, 670, 40, "#14262b");
+  t(`com ${r.aulas} aulas e carga horária de ${r.horas} horas.`, 725, 32, "#566a70");
+  t(data(r.emitido_em), 870, 32, "#14262b");
+  t("Código " + r.codigo, 960, 26, "#566a70");
+  t("Valide em " + link, 1005, 22, "#566a70");
+  $("#bx").onclick = () => cv.toBlob(b => baixar(b, "certificado.png"));
+}
+function baixar(blob, nome) {
+  const u = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = u; a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+
+/* ---------- professor ---------- */
+async function painel(v) {
+  const cursos = await api("painel");
+  if (v !== vez) return;
+  app.innerHTML = `<div class="row entre"><h1>Painel do professor</h1><a class="btn" href="#/editar/novo">Novo curso</a></div><div class="cards">${cursos.map(c =>
+    `<article class="card"><h2>${esc(c.titulo)}</h2><p class="mut">${c.publicado ? "Publicado" : "Rascunho (alunos não veem)"}. ${c.horas} h.</p><p>${esc(c.descricao)}</p><a class="btn" href="#/editar/${c.id}">Gerenciar curso</a></article>`).join("") || "<p>Você ainda não tem cursos. Crie o primeiro.</p>"}</div>`;
+}
+async function editar(v, id) {
+  const novo = id === "novo";
+  const { curso: c, aulas, turma, respostas } = novo
+    ? { curso: { titulo:"", descricao:"", horas:1, publicado:false }, aulas: [], turma: [], respostas: [] }
+    : await api("editar", { id: +id });
+  if (v !== vez) return;
+  app.innerHTML = `<p><a href="#/">Voltar ao painel</a></p><h1>${novo ? "Novo curso" : esc(c.titulo)}</h1>
+  <form class="card" id="f"><label>Título<input name="titulo" required minlength="2" maxlength="100" value="${esc(c.titulo)}"></label>
+    <label>Descrição<textarea name="descricao" rows="2">${esc(c.descricao)}</textarea></label>
+    <label>Carga horária<input name="horas" type="number" min="1" max="2000" required value="${c.horas}"></label>
+    <label class="row"><input type="checkbox" name="publicado" ${c.publicado ? "checked" : ""}> Publicado (visível para os alunos)</label>
+    <p id="msg" role="status"></p><div class="row"><button class="btn">Salvar curso</button>${novo ? "" : `<button type="button" class="btn perigo" id="apagar">Apagar curso</button>`}</div></form>
+  ${novo ? "" : `<section class="card"><div class="row entre"><h2>Aulas</h2><a class="btn" href="#/aula/${c.id}/nova">Nova aula</a></div><div class="tabela"><table><tbody>${aulas.map((a, i) =>
+    `<tr><td>${i + 1}</td><td>${esc(a.titulo)}</td><td><div class="row"><button class="btn sec" data-mv="${a.id}" data-s="-1" ${i ? "" : "disabled"} aria-label="Subir aula">↑</button><button class="btn sec" data-mv="${a.id}" data-s="1" ${i < aulas.length - 1 ? "" : "disabled"} aria-label="Descer aula">↓</button><a class="btn sec" href="#/aula/${c.id}/${a.id}">Editar</a></div></td></tr>`).join("") || "<tr><td>Nenhuma aula. Adicione a primeira.</td></tr>"}</tbody></table></div></section>
+  <section class="card"><div class="row entre"><h2>Alunos</h2>${turma.length ? `<button class="btn sec" id="csv">Exportar CSV</button>` : ""}</div>${turma.length ? `<div class="tabela"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Progresso</th><th>Certificado</th><th>Senha</th></tr></thead><tbody>${turma.map(t =>
+    `<tr><td>${esc(t.nome)}</td><td>${esc(t.email)}</td><td>${t.feitas}/${t.total}</td><td>${t.certificado ? `<a href="#/validar/${esc(t.certificado)}">${esc(t.certificado)}</a>` : "Pendente"}</td><td><button type="button" class="btn sec" data-senha="${esc(t.id)}">Gerar nova</button></td></tr>`).join("")}</tbody></table></div>` : "<p>Os alunos aparecem aqui quando acertam o primeiro exercício.</p>"}
+  ${respostas.length ? `<h3>Códigos enviados</h3>${respostas.map(r => `<details><summary>${esc(r.nome)}: ${esc(r.aula)}</summary><pre>${esc(r.resposta)}</pre></details>`).join("")}` : ""}</section>
+  <form class="card" id="fy"><h2>Importar playlist do YouTube</h2><p class="mut">Cada vídeo vira uma aula, na ordem da playlist. Depois, preencha o exercício de cada aula. O curso volta a rascunho até você publicar de novo.</p><label>Link da playlist<input name="url" type="url" required placeholder="https://www.youtube.com/playlist?list=..."></label><p id="msg" role="status"></p><button class="btn sec">Importar vídeos</button></form>
+  <form class="card" id="fs"><h2>Aluno esqueceu a senha</h2><label>E-mail do aluno<input name="email" type="email" required></label><p id="senha-nova" role="status"></p><button class="btn sec">Gerar senha temporária</button></form>`}`;
+  form("#f", async d => {
+    const linha = { titulo: d.titulo.trim(), descricao: d.descricao.trim(), horas: +d.horas, publicado: !!d.publicado };
+    const r = await api("salvarCurso", { ...linha, id: novo ? null : c.id });
+    if (novo) ir(`#/editar/${r.id}`); else msg("Curso salvo.", true);
+  });
+  if (novo) return;
+  confirmar($("#apagar"), async () => { await api("apagarCurso", { id: c.id }); ir("#/"); });
+  app.querySelectorAll("[data-mv]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await api("moverAula", { id: +b.dataset.mv, sentido: +b.dataset.s }); rota(); } catch (e) { msg(traduz(e)); }
+  });
+  form("#fy", async d => { await api("importarPlaylist", { curso_id: c.id, url: d.url }); rota(); });
+  form("#fs", async (d) => { const r = await api("redefinirSenha", { aluno: "", email: d.email }); msg2(`Senha temporária de ${d.email}: ${r.senha}`); });
+  app.querySelectorAll("[data-senha]").forEach(b => b.onclick = async () => {
+    try { const r = await api("redefinirSenha", { aluno: b.dataset.senha }); b.replaceWith(`Temporária: ${r.senha}`); } catch (e) { msg(traduz(e)); }
+  });
+  if (turma.length) $("#csv").onclick = () => {
+    const cel = s => `"${String(s ?? "").replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;   // evita fórmulas no Excel
+    const linhas = [["Nome","E-mail","Aulas feitas","Total","Certificado"], ...turma.map(t => [t.nome, t.email, t.feitas, t.total, t.certificado])];
+    baixar(new Blob(["﻿" + linhas.map(l => l.map(cel).join(";")).join("\n")], { type: "text/csv" }), "alunos.csv");
+  };
+}
+async function editarAula(v, cursoId, id) {
+  const nova = id === "nova";
+  const { aula: a, gabarito: g } = nova
+    ? { aula: { tipo:"codigo", titulo:"", conteudo:"", video:"", pergunta:"", opcoes:[], codigo_inicial:"" }, gabarito: { certa:0, dica:"", teste:"", saida:"" } }
+    : await api("aula", { id: +id });
+  if (v !== vez) return;
+  const area = (nome, rotulo, valor, linhas) => `<label>${rotulo}<textarea name="${nome}" class="editor" rows="${linhas}" spellcheck="false">${esc(valor)}</textarea></label>`;
+  app.innerHTML = `<p><a href="#/editar/${+cursoId}">Voltar ao curso</a></p><h1>${nova ? "Nova aula" : "Editar aula"}</h1><form class="card" id="f">
+    <label>Título<input name="titulo" required value="${esc(a.titulo)}"></label>
+    <label>Link do vídeo (opcional, YouTube ou .mp4)<input name="video" type="url" pattern="https://.*" placeholder="https://www.youtube.com/watch?v=..." value="${esc(a.video)}"></label>
+    <div class="row"><button type="button" class="btn sec" id="yt">Usar título do YouTube</button><span class="mut" id="ytinfo" role="status"></span></div><div id="prev">${midia(a.video)}</div>
+    <label>Texto da aula<textarea name="conteudo" rows="10">${esc(a.conteudo)}</textarea></label>
+    <p class="mut">Linha em branco separa parágrafos. Use três crases antes e depois de um bloco de código, e **texto** para negrito.</p>
+    <label>Tipo de questão<select name="tipo"><option value="codigo">Código (Java)</option><option value="escolha">Múltipla escolha</option></select></label>
+    <label>Enunciado<textarea name="pergunta" rows="3" required>${esc(a.pergunta)}</textarea></label>
+    <fieldset id="t-codigo">${area("inicial", "Código inicial que o aluno recebe", a.codigo_inicial, 7)}
+      ${area("teste", "Código de teste escondido (classe Main que usa as classes do aluno)", g.teste, 9)}
+      ${area("saida", "Saída esperada do teste", g.saida, 4)}</fieldset>
+    <fieldset id="t-escolha"><legend>Alternativas (marque a correta)</legend>${[0,1,2,3].map(k => `<div class="row" style="flex-wrap:nowrap;margin-bottom:8px"><input type="radio" name="certa" value="${k}" ${(g.certa ?? 0) === k ? "checked" : ""} aria-label="Alternativa ${k + 1} é a correta"><input name="o${k}" aria-label="Alternativa ${k + 1}" value="${esc(a.opcoes?.[k])}"></div>`).join("")}</fieldset>
+    <label>Dica mostrada quando o aluno erra<input name="dica" value="${esc(g.dica)}"></label>
+    <p id="msg" role="status"></p><div class="row"><button class="btn">Salvar aula</button>${nova ? "" : `<button type="button" class="btn perigo" id="apagar">Apagar aula</button>`}</div></form>`;
+  const vid = $("[name=video]"), prev = () => { $("#prev").innerHTML = midia(vid.value.trim()); };
+  vid.onchange = prev;
+  $("#yt").onclick = async () => {
+    $("#ytinfo").textContent = "Buscando…";
+    try {
+      const r = await api("infoVideo", { url: vid.value.trim() });
+      const t = $("[name=titulo]"); if (!t.value.trim() || confirm_titulo(t, r.titulo)) t.value = r.titulo; t.dataset.auto = r.titulo;
+      $("#ytinfo").textContent = `Vídeo de ${r.autor}.`; prev();
+    } catch (e) { $("#ytinfo").textContent = traduz(e); }
+  };
+  const tipo = $("[name=tipo]"), trocar = () => { $("#t-codigo").hidden = tipo.value !== "codigo"; $("#t-escolha").hidden = tipo.value !== "escolha"; };
+  tipo.value = a.tipo; tipo.onchange = trocar; trocar();
+  form("#f", async d => {
+    const codigo = d.tipo === "codigo";
+    const todas = [0,1,2,3].map(k => ({ k, t: (d["o" + k] || "").trim() })).filter(o => o.t);
+    const certa = todas.findIndex(o => o.k === +d.certa);
+    if (!codigo && (todas.length < 2 || certa < 0)) throw new Error("Preencha ao menos duas alternativas e marque uma preenchida como correta.");
+    await api("salvarAula", { id: nova ? null : a.id, curso_id: +cursoId, titulo: d.titulo, conteudo: d.conteudo, video: d.video,
+      pergunta: d.pergunta, opcoes: codigo ? null : todas.map(o => o.t), certa: codigo ? null : certa,
+      dica: d.dica, tipo: d.tipo, inicial: d.inicial, teste: d.teste, saida: d.saida });
+    ir(`#/editar/${+cursoId}`);
+  });
+  if (!nova) confirmar($("#apagar"), async () => { await api("apagarAula", { id: a.id }); ir(`#/editar/${+cursoId}`); });
+}
+
+/* ---------- navegação ---------- */
+async function rota() {
+  const v = ++vez;
+  const [, pag = "", p1, p2] = location.hash.startsWith("#/") ? location.hash.split("/") : [];
+  $("#conta").innerHTML = perfil ? `<span class="mut">${esc(perfil.nome)} (${perfil.papel})</span><a href="#/senha">Trocar senha</a><button class="btn sec" id="sair">Sair</button>` : "";
+  if ($("#sair")) $("#sair").onclick = async () => { await api("sair"); perfil = null; if (location.hash === "#/") rota(); else location.hash = "#/"; };
+  try {
+    if (pag === "validar") {                                  // página pública
+      app.innerHTML = `<section class="card" id="cert">Conferindo…</section>`;
+      return await mostrarCertificado(v, $("#cert"), p1 || "");
+    }
+    if (!perfil) return telaEntrar();
+    if (pag === "senha") return telaSenha();
+    const prof = perfil.papel === "professor";
+    if (pag === "curso") return await curso(v, +p1, p2);
+    if (pag === "editar" && prof) return await editar(v, p1);
+    if (pag === "aula" && prof) return await editarAula(v, p1, p2);
+    await inicio(v);
+  } catch (e) {
+    if (v === vez) app.innerHTML = `<p class="msg bad">${esc(traduz(e))}</p><p><a href="#/">Voltar ao início</a></p>`;
+  }
+}
+async function sessao() {
+  try { perfil = await api("eu"); } catch (e) { app.textContent = traduz(e); return; }
+  rota();
+}
+
+document.title = CFG.escola || "Trilha"; $(".marca").textContent = document.title;
+window.addEventListener("hashchange", () => { if (location.hash.startsWith("#/")) rota(); });
+sessao();

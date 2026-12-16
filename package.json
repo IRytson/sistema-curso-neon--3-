@@ -1,0 +1,7 @@
+{
+  "name": "sistema-curso-poo",
+  "private": true,
+  "scripts": { "start": "node --env-file-if-exists=.env server.js" },
+  "engines": { "node": "22.x" },
+  "dependencies": { "pg": "^8.13.0" }
+}
