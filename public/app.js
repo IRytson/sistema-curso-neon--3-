@@ -78,7 +78,7 @@ function telaEntrar(modo = "entrar") {
     <label>Senha<span class="password-wrap"><input name="senha" type="password" required minlength="6" maxlength="100" placeholder="${modo === "criar" ? "No mínimo 6 caracteres" : "Sua senha"}" autocomplete="${modo === "criar" ? "new-password" : "current-password"}"><button type="button" class="password-toggle" aria-label="Mostrar senha">Mostrar</button></span></label>
     ${modo === "criar" ? `<label>Confirme sua senha<span class="password-wrap"><input name="confirmacao" type="password" required minlength="6" maxlength="100" autocomplete="new-password" placeholder="Repita sua senha"><button type="button" class="password-toggle" aria-label="Mostrar senha">Mostrar</button></span></label>` : ""}
     <p id="msg" role="status"></p><button class="btn">${t[1]}</button></form>
-    <p class="row"><button class="link" data-m="${modo === "entrar" ? "criar" : "entrar"}">${modo === "entrar" ? "Criar conta" : "Já tenho conta"}</button></p>
+    <p class="auth-switch"><span>${modo === "entrar" ? "Ainda não tem uma conta?" : "Já tem uma conta?"}</span> <button type="button" class="auth-switch-link" data-m="${modo === "entrar" ? "criar" : "entrar"}">${modo === "entrar" ? "Cadastre-se" : "Entrar"}</button></p>
     ${modo === "entrar" ? `<p class="mut">Professor e aluno entram por aqui. Esqueceu a senha? Peça uma nova ao professor.</p>` : ""}</section></div>`;
   app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => telaEntrar(b.dataset.m));
   const google = $(".google-login"), divider = $(".auth-divider");

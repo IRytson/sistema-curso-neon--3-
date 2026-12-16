@@ -67,3 +67,8 @@ body{font-size:15px;line-height:1.65}.wrap{max-width:1320px;padding:32px clamp(1
 .google-login:hover{background:var(--soft)}.google-g{font:bold 22px Arial;color:#4285f4}.auth-divider{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:12px;margin:18px 0}.auth-divider:before,.auth-divider:after{content:'';flex:1;height:1px;background:var(--line)}
 .password-wrap{display:block;position:relative}.password-wrap input{padding-right:85px}.password-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--acc);font:600 12px var(--t);cursor:pointer;padding:8px}.auth-layout label small{display:block;font-weight:400;margin-top:5px}.auth-layout .estreito{padding:clamp(24px,4vw,48px)}
 @media(max-width:760px){.auth-art .art-symbol{display:block;margin:0 0 12px}.auth-art .logo-inline{width:64px}.auth-art h2{font-size:25px}.auth-art .eyebrow{margin-bottom:8px}}
+
+/* Link de cadastro e retorno ao login */
+.auth-layout .auth-switch{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;margin:22px 0 12px;padding-top:18px;border-top:1px solid var(--line);color:var(--mut);font-size:13px;text-align:center}
+.auth-layout .auth-switch-link{appearance:none;background:none;border:0;padding:4px 2px;color:var(--acc);font:600 13px var(--t);cursor:pointer;text-decoration:none}
+.auth-layout .auth-switch-link:hover{text-decoration:underline}
