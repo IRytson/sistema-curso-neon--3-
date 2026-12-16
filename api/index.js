@@ -280,6 +280,17 @@ const logado = {
 
 const professor = {
   painel: (_d, u) => sql("select * from cursos where professor = $1 order by titulo", [u.id]),
+  async indicadoresProfessor(_d, u) {
+    const cursos = await sql(`with totais as (select c.id, c.titulo, count(a.id) total from cursos c left join aulas a on a.curso_id=c.id where c.professor=$1 group by c.id),
+      feitos as (select a.curso_id, p.aluno, count(*) feitas from progresso p join aulas a on a.id=p.aula_id join totais t on t.id=a.curso_id group by a.curso_id,p.aluno)
+      select t.id,t.titulo, coalesce(round(avg(100.0*f.feitas/nullif(t.total,0))),0)::int media from totais t left join feitos f on f.curso_id=t.id group by t.id,t.titulo order by t.titulo`, [u.id]);
+    const resumo = await um(`with totais as (select c.id,count(a.id) total from cursos c join aulas a on a.curso_id=c.id where c.professor=$1 group by c.id),
+      feitos as (select a.curso_id,p.aluno,count(*) feitas from progresso p join aulas a on a.id=p.aula_id join totais t on t.id=a.curso_id group by a.curso_id,p.aluno)
+      select count(distinct f.aluno)::int alunos,coalesce(round(avg(100.0*f.feitas/nullif(t.total,0))),0)::int media from feitos f join totais t on t.id=f.curso_id`, [u.id]);
+    const cert = await um(`select count(*)::int n from certificados t join cursos c on c.id=t.curso_id where c.professor=$1`, [u.id]);
+    const recentes = await sql(`select t.codigo,t.nome,t.curso_titulo,t.emitido_em from certificados t join cursos c on c.id=t.curso_id where c.professor=$1 order by t.emitido_em desc limit 6`, [u.id]);
+    return {...resumo, certificados:cert.n, cursos, recentes};
+  },
   async editar(d, u) {
     const curso = await meuCurso(u, d.id);
     const aulas = await sql("select id, titulo from aulas where curso_id = $1 order by ordem", [curso.id]);
@@ -413,6 +424,8 @@ module.exports = async (req, res) => {
     exigir(req.method === "POST" && req.headers["x-app"] === "1", "Requisição inválida", 400);
     const d = await corpo(req);
     const nome = String(d?.acao);
+    // A disponibilidade do Google não depende de uma sessão ou consulta ao Neon.
+    if (nome === "googleDisponivel") return enviar(200, { dados: Boolean(googleConfig()) });
     const t = lerToken(req);
     const u = t ? await um(`select p.id, p.nome, p.email, p.papel from sessoes s join perfis p on p.id = s.usuario
       where s.token = $1 and s.expira > now()`, [sha(t)]) : undefined;
