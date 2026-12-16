@@ -71,17 +71,11 @@ async function aulaLiberada(u, id) {
 const concluir = (u, aula, resposta) => sql(`insert into progresso (aluno, aula_id, resposta) values ($1,$2,$3)
   on conflict (aluno, aula_id) do update set resposta = excluded.resposta`, [u.id, aula, resposta]);
 
-/* ---------- execução do código Java (Judge0) ---------- */
+/* ---------- execução do código Python (Judge0) ---------- */
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 const deB64 = (s) => (s ? Buffer.from(s, "base64").toString("utf8") : "");
 const limpar = (s) => s.replace(/\r/g, "").split("\n").map((l) => l.trimEnd()).join("\n").trimEnd();
-function montar(aluno, teste) {
-  const imports = [];
-  const separar = (s) => s.replace(/^[ \t]*import\s+[\w.*\s]+;/gm, (m) => (imports.push(m.trim()), ""));
-  const corpo = separar(aluno).replace(/\bpublic\s+((?:abstract\s+|final\s+)?(?:class|interface|enum|record))\b/g, "$1");
-  const main = separar(teste);
-  return imports.join(" ") + corpo + "\n" + main;
-}
+function montar(aluno, teste) { return aluno + "\n\n" + teste; }
 async function executar(fonte) {
   const url = process.env.JUDGE0_URL || "https://ce.judge0.com";
   const chave = process.env.JUDGE0_KEY;
@@ -91,7 +85,7 @@ async function executar(fonte) {
   try {
     const r = await fetch(`${url}/submissions?base64_encoded=true&wait=true`, {
       method: "POST", headers, signal: AbortSignal.timeout(30000),
-      body: JSON.stringify({ language_id: Number(process.env.JUDGE0_JAVA_ID || 62), source_code: b64(fonte) }),
+      body: JSON.stringify({ language_id: Number(process.env.JUDGE0_PYTHON_ID || 71), source_code: b64(fonte) }),
     });
     if (!r.ok) throw new Error(`Judge0 respondeu ${r.status}`);
     const j = await r.json();
@@ -104,7 +98,17 @@ async function executar(fonte) {
 }
 
 /* ---------- YouTube ---------- */
-const ytId = (v) => /^https:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/.exec(v || "")?.[1];
+function ytId(v) {
+  v = String(v || "").trim();
+  if (/^[\w-]{11}$/.test(v)) return v;
+  try {
+    const u = new URL(v.startsWith("http") ? v : "https://" + v);
+    const h = u.hostname.toLowerCase().replace(/^(www\.|m\.)/, "");
+    const p = u.pathname.split("/").filter(Boolean);
+    const id = h === "youtu.be" ? p[0] : ["youtube.com", "youtube-nocookie.com"].includes(h) ? (p[0] === "watch" ? u.searchParams.get("v") : ["embed", "shorts", "live"].includes(p[0]) ? p[1] : null) : null;
+    return /^[\w-]{11}$/.test(id || "") ? id : null;
+  } catch { return null; }
+}
 const ytLista = (v) => /^https:\/\/(?:www\.|m\.)?youtube\.com\/.*[?&]list=([\w-]{10,60})/.exec(v || "")?.[1];
 async function ytTitulo(id) {
   try {
@@ -295,7 +299,8 @@ const professor = {
     const opcoes = codigo ? null : (Array.isArray(d.opcoes) ? d.opcoes.map((o) => texto(o, 500)) : []);
     if (codigo) exigir(texto(d.teste, 20000) && texto(d.saida, 5000), "Preencha o código de teste e a saída esperada");
     else exigir(d.tipo === "escolha" && opcoes.length >= 2 && opcoes.length <= 6 && d.certa >= 0 && d.certa < opcoes.length, "Resposta certa inválida");
-    const video = texto(d.video, 500);
+    const bruto = texto(d.video, 500);
+    const video = ytId(bruto) ? "https://www.youtube.com/watch?v=" + ytId(bruto) : bruto;
     exigir(!video || (/^https:\/\//.test(video) && (ytId(video) || /\.mp4(\?|$)/i.test(video))), "O vídeo deve ser um link do YouTube ou um arquivo .mp4 com https.");
     const v = [texto(d.titulo), texto(d.conteudo, 50000), video, d.tipo, texto(d.pergunta, 5000), opcoes,
       codigo ? String(d.inicial || "").slice(0, 20000) : ""];

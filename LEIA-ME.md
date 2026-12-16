@@ -36,11 +36,11 @@ Crie sua conta no site e rode no SQL Editor do Neon:
 Atualize a página. Use o e-mail em letras minúsculas. Todo cadastro novo entra como aluno.
 
 ## 4. Carregar o curso de POO
-Abra `curso-poo.sql`, troque `SEU-EMAIL@exemplo.com` pelo seu (minúsculas) e rode no SQL Editor.
+Abra `curso-poo.sql`, confira o e-mail do professor no início do arquivo e troque pelo seu (minúsculas) e rode no SQL Editor.
 
 ## Corretor de código
-O Java é compilado e executado no Judge0 (https://ce.judge0.com). Se ele recusar os envios ou a turma passar
-do limite, configure na Vercel: `JUDGE0_URL`, `JUDGE0_KEY` e, se o número do Java não for 62, `JUDGE0_JAVA_ID`.
+O Python é executado no Judge0 (https://ce.judge0.com). Se ele recusar os envios ou a turma passar
+do limite, configure na Vercel: `JUDGE0_URL`, `JUDGE0_KEY` e, se o número do Python não for 71, `JUDGE0_PYTHON_ID`.
 
 ## Senhas
 Não há envio de e-mail. Quem esquecer a senha pede ao professor, que gera uma temporária na tela do curso.
@@ -60,3 +60,6 @@ A importação de playlist precisa de uma chave gratuita da YouTube Data API:
 
 A playlist precisa ser pública ou não listada. Vídeos com incorporação desativada pelo dono não tocam dentro
 do site, e o aluno vê só o aviso do YouTube. Teste cada vídeo antes de liberar a turma.
+
+## Curso conforme a ementa oficial
+Execute curso-poo.sql no Neon existente, após conferir o e-mail do professor no início do SQL. Cria um curso novo em rascunho com 60 aulas, 50 horas-relógio e cinco módulos. Não altera o curso anterior nem o progresso. Se já existir o novo curso, não duplica. As videoaulas ficam vazias para você inserir os links na edição de cada aula. Os exercícios iniciais são questões objetivas autorais; você pode trocar para código pelo editor. As atividades Tkinter devem ser executadas localmente, pois Judge0 não oferece janela gráfica. Publique pelo painel após revisar. Este pacote é uma atualização para o banco existente, não inclui o esquema inicial do banco. Preserve suas variáveis de ambiente.
