@@ -138,9 +138,55 @@ async function ytPlaylist(lista) {
   return videos;
 }
 
+/* Google OAuth: authorization code, state, PKCE and verified userinfo. */
+const googleConfig = () => process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_REDIRECT_URI;
+async function googleOAuth(req, res, url) {
+  const redirect = (where) => { res.statusCode = 303; res.setHeader("Location", where); res.end(); };
+  const secure = process.env.GOOGLE_REDIRECT_URI?.startsWith("https:") ? "; Secure" : "";
+  const setFlow = (value, age) => res.setHeader("Set-Cookie", `google_flow=${value}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=${age}${secure}`);
+  const current = async () => { const t = lerToken(req); return t ? await um("select p.id, p.email from sessoes s join perfis p on p.id=s.usuario where s.token=$1 and s.expira>now()", [sha(t)]) : null; };
+  try {
+    exigir(googleConfig(), "Login Google ainda não configurado.");
+    if (url.searchParams.get("google") === "start") {
+      const state = crypto.randomBytes(32).toString("hex"), verifier = crypto.randomBytes(48).toString("base64url");
+      const u = url.searchParams.get("link") === "1" ? await current() : null;
+      exigir(url.searchParams.get("link") !== "1" || u, "Entre antes de vincular.");
+      setFlow([state, verifier, u?.id || "-"].join("."), 600);
+      const q = new URLSearchParams({client_id:process.env.GOOGLE_CLIENT_ID, redirect_uri:process.env.GOOGLE_REDIRECT_URI, response_type:"code", scope:"openid email profile", state, code_challenge:crypto.createHash("sha256").update(verifier).digest("base64url"), code_challenge_method:"S256", prompt:"select_account"});
+      return redirect("https://accounts.google.com/o/oauth2/v2/auth?" + q);
+    }
+    const flow = /(?:^|;\s*)google_flow=([^;]+)/.exec(req.headers.cookie || "")?.[1]?.split(".");
+    setFlow("", 0);
+    exigir(flow?.length === 3 && flow[0] === url.searchParams.get("state") && url.searchParams.get("code"), "Login cancelado ou expirado.");
+    const token = await fetch("https://oauth2.googleapis.com/token", {method:"POST", body:new URLSearchParams({code:url.searchParams.get("code"), client_id:process.env.GOOGLE_CLIENT_ID, client_secret:process.env.GOOGLE_CLIENT_SECRET, redirect_uri:process.env.GOOGLE_REDIRECT_URI, grant_type:"authorization_code", code_verifier:flow[1]}), signal:AbortSignal.timeout(12000)});
+    exigir(token.ok, "Não foi possível autenticar com Google.");
+    const {access_token} = await token.json();
+    const info = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {headers:{Authorization:`Bearer ${access_token}`}, signal:AbortSignal.timeout(12000)});
+    exigir(info.ok, "Não foi possível consultar a conta Google.");
+    const g = await info.json();
+    exigir(g.email_verified === true && typeof g.sub === "string" && typeof g.email === "string", "Conta Google sem e-mail verificado.");
+    const email = g.email.toLowerCase();
+    let user = await um("select id from perfis where google_sub=$1", [g.sub]);
+    if (flow[2] !== "-") {
+      const u = await current();
+      exigir(u && u.id === flow[2] && u.email.toLowerCase() === email && (!user || user.id === u.id), "Use a mesma conta de e-mail do seu cadastro.");
+      user = await um("update perfis set google_sub=$1 where id=$2 and (google_sub is null or google_sub=$1) returning id", [g.sub,u.id]);
+      exigir(user, "Conta já vinculada a outro Google.");
+    } else if (!user) {
+      user = await um("insert into perfis (nome,email,senha,google_sub) values ($1,$2,$3,$4) on conflict (email) do nothing returning id", [String(g.name || email.split("@")[0]).slice(0,80),email,await gerarHash(crypto.randomBytes(32).toString("hex")),g.sub]);
+      exigir(user, "Já existe uma conta com esse e-mail. Entre com sua senha e vincule o Google em Trocar senha.");
+    }
+    await abrirSessao(req,res,user.id);
+    res.setHeader("Set-Cookie", [res.getHeader("Set-Cookie"), `google_flow=; Path=/api; HttpOnly; SameSite=Lax; Max-Age=0${secure}`]);
+    return redirect("/#/");
+  } catch(e) { if (!(e instanceof Falha)) console.error("Google OAuth falhou", e.code || e.name); return redirect("/?auth_error="+encodeURIComponent(e instanceof Falha ? e.message : "Não foi possível entrar com Google. Confira a configuração.")); }
+}
+
 /* ---------- ações ---------- */
 const publicas = {
+  googleDisponivel: () => Boolean(googleConfig()),
   async cadastrar(d, _u, req, res) {
+    exigir(d.senha === d.confirmacao, "As senhas não coincidem.");
     const nome = texto(d.nome, 80), email = texto(d.email, 200).toLowerCase();
     exigir(nome.length >= 2 && /^\S+@\S+\.\S+$/.test(email), "Informe nome e e-mail válidos.");
     const novo = await um(`insert into perfis (nome, email, senha) values ($1,$2,$3)
@@ -359,6 +405,8 @@ async function corpo(req) {
 }
 
 module.exports = async (req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  if (req.method === "GET" && (url.searchParams.has("google") || url.searchParams.has("code") || url.searchParams.has("error"))) { res.setHeader("Cache-Control", "no-store"); return googleOAuth(req,res,url); }
   const enviar = (status, obj) => { res.statusCode = status; res.setHeader("Content-Type", "application/json"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(obj)); };
   try {
     // O cabeçalho próprio impede que outros sites façam chamadas em nome do usuário.
