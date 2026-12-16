@@ -192,7 +192,13 @@ async function mostrarCertificado(v, box, codigo) {
   x.strokeStyle = "#0b7a6e"; x.lineWidth = 18; x.strokeRect(40, 40, 1520, 1050); x.lineWidth = 2; x.strokeRect(70, 70, 1460, 990);
   x.textAlign = "center";
   const t = (s, y, z, cor, peso = 400) => { do { x.font = `${peso} ${z}px ${peso > 400 ? '"Space Grotesk"' : "Inter"}, sans-serif`; z -= 2; } while (x.measureText(s).width > 1320 && z > 16); x.fillStyle = cor; x.fillText(s, 800, y); };
-  t((CFG.escola || "").toUpperCase(), 190, 30, "#0b7a6e", 700);
+  const logoCert = new Image();
+  logoCert.src = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMxNTliODAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNzU3NGYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iOTYiIGhlaWdodD0iOTYiIHJ4PSIyNSIgZmlsbD0idXJsKCNnKSIvPjxwYXRoIGQ9Ik0xOSA3MCAzOSA0OSA1MSA2MSA3NyAyOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYTdmM2QwIiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMCAyNUg2MUw1MSAzNkg0MFY1MkwyOSA2NFYzNkgyMFoiIGZpbGw9IndoaXRlIi8+PHBhdGggZD0iTTYyIDI5SDc3VjQ0IiBmaWxsPSJub25lIiBzdHJva2U9IiNhN2YzZDAiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+";
+  try {
+    await logoCert.decode();
+    x.drawImage(logoCert, 758, 91, 84, 84);
+  } catch { /* Mantém o nome da plataforma se a imagem falhar. */ }
+  t((CFG.escola || "").toUpperCase(), 213, 30, "#0b7a6e", 700);
   t("Certificado de conclusão", 310, 76, "#14262b", 700);
   t("Certificamos que", 420, 32, "#566a70");
   t(r.nome, 540, 88, "#14262b", 700);
