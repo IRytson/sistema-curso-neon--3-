@@ -75,7 +75,7 @@ const concluir = (u, aula, resposta) => sql(`insert into progresso (aluno, aula_
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 const deB64 = (s) => (s ? Buffer.from(s, "base64").toString("utf8") : "");
 const limpar = (s) => s.replace(/\r/g, "").split("\n").map((l) => l.trimEnd()).join("\n").trimEnd();
-function montar(aluno, teste) { return aluno + "\n\n" + teste; }
+function montar(aluno, teste) { return teste.startsWith("# GUI_STATIC\n") ? "__codigo_aluno__ = " + JSON.stringify(aluno) + "\n" + teste : aluno + "\n\n" + teste; }
 async function executar(fonte) {
   const url = process.env.JUDGE0_URL || "https://ce.judge0.com";
   const chave = process.env.JUDGE0_KEY;
@@ -162,8 +162,10 @@ const publicas = {
   },
   eu: (_d, u) => u || null,
   async validar(d) {
-    return (await um(`select codigo, nome, curso_titulo, horas, aulas, emitido_em from certificados
-      where codigo = $1`, [texto(d.codigo, 40).toUpperCase()])) || null;
+    return (await um(`select t.codigo, t.nome, t.curso_titulo, t.horas, t.aulas, t.emitido_em,
+      p.nome as professor_nome, (c.professor = (select professor from cursos where id = 2)) as assinatura_autorizada
+      from certificados t join cursos c on c.id = t.curso_id
+      left join perfis p on p.id = c.professor where t.codigo = $1`, [texto(d.codigo, 40).toUpperCase()])) || null;
   },
 };
 
