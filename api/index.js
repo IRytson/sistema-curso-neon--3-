@@ -5,6 +5,10 @@ const { Pool, types } = require("pg");
 
 types.setTypeParser(20, Number); // bigint -> número
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
+// Coluna dos slides das aulas: criada sozinha na primeira execução (não precisa rodar SQL à mão).
+const migrado = pool.query("alter table aulas add column if not exists slides text").catch((e) => console.error("Migração de slides falhou", e.code || e.name));
+// Aceita Google Apresentações (link do slide ou "publicar na web") ou um PDF com https.
+const slidesValido = (v) => /^https:\/\/docs\.google\.com\/presentation\/d\/(e\/)?[\w-]{10,}/.test(v) || /^https:\/\/[^\s]+\.pdf(\?[^\s]*)?$/i.test(v);
 const sql = async (texto, args = []) => (await pool.query(texto, args)).rows;
 const um = async (texto, args) => (await sql(texto, args))[0];
 const scrypt = promisify(crypto.scrypt);
@@ -406,6 +410,8 @@ const professor = {
     const bruto = texto(d.video, 500);
     const video = ytId(bruto) ? "https://www.youtube.com/watch?v=" + ytId(bruto) : bruto;
     exigir(!video || (/^https:\/\//.test(video) && (ytId(video) || /\.mp4(\?|$)/i.test(video))), "O vídeo deve ser um link do YouTube ou um arquivo .mp4 com https.");
+    const slides = texto(d.slides ?? "", 500);
+    exigir(!slides || slidesValido(slides), "Slides: use um link do Google Apresentações ou de um arquivo PDF com https.");
     const v = [texto(d.titulo), texto(d.conteudo, 50000), video, d.tipo, texto(d.pergunta, 5000), opcoes,
       codigo ? String(d.inicial || "").slice(0, 20000) : ""];
     const c = await pool.connect();
@@ -420,6 +426,7 @@ const professor = {
           codigo_inicial=$7 where id=$8 and curso_id=$9`, [...v, inteiro(id), d.curso_id]);
         exigir(r.rowCount, "Aula não encontrada", 404);
       }
+      await c.query("update aulas set slides = $1 where id = $2", [slides || null, id]);
       await c.query(`insert into gabaritos (aula_id, certa, dica, teste, saida) values ($1,$2,$3,$4,$5)
         on conflict (aula_id) do update set certa=excluded.certa, dica=excluded.dica, teste=excluded.teste, saida=excluded.saida`,
         [id, codigo ? null : inteiro(d.certa), texto(d.dica, 1000), codigo ? d.teste : "", codigo ? d.saida : ""]);
@@ -463,6 +470,7 @@ async function corpo(req) {
 module.exports = async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && (url.searchParams.has("google") || url.searchParams.has("code") || url.searchParams.has("error"))) { res.setHeader("Cache-Control", "no-store"); return googleOAuth(req,res,url); }
+  await migrado;
   const enviar = (status, obj) => { res.statusCode = status; res.setHeader("Content-Type", "application/json"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(obj)); };
   try {
     // O cabeçalho próprio impede que outros sites façam chamadas em nome do usuário.

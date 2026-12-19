@@ -62,6 +62,17 @@ function ytId(v) {
     return /^[\w-]{11}$/.test(id || "") ? id : null;
   } catch { return null; }
 }
+function slidesEmbed(v) {
+  v = String(v || "").trim();
+  if (!/^https:\/\//i.test(v)) return "";
+  let src = null;
+  const pub = v.match(/^https:\/\/docs\.google\.com\/presentation\/d\/e\/([\w-]+)/), dd = v.match(/^https:\/\/docs\.google\.com\/presentation\/d\/([\w-]{10,})/);
+  if (pub) src = `https://docs.google.com/presentation/d/e/${pub[1]}/embed?start=false&loop=false&delayms=3000`;
+  else if (dd && dd[1] !== "e") src = `https://docs.google.com/presentation/d/${dd[1]}/embed`;
+  else if (/\.pdf(\?|$)/i.test(v)) src = v;
+  if (!src) return "";
+  return `<div class="slides"><iframe src="${esc(src)}" title="Slides da aula" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="mut" style="margin-top:10px">Os slides não abriram? <a href="${esc(v)}" target="_blank" rel="noopener noreferrer">Abrir em outra aba ↗</a> (o arquivo precisa estar compartilhado como "qualquer pessoa com o link").</p>`;
+}
 function midia(v) {
   const id = ytId(v);
   if (id) return `<div class="video-aula"><iframe src="https://www.youtube.com/embed/${id}" title="Vídeo da aula" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe><div class="video-bar"><span>Videoaula • YouTube</span><a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">Assistir no YouTube ↗</a></div></div>`;
@@ -173,7 +184,7 @@ async function certificadosPag(v) {
   migalhas([["Início", "#/"], ["Certificados"]]);
   app.innerHTML = `<div class="titulo-pagina"><div><h1>Certificados</h1><p>${prof ? "Certificados emitidos nos seus cursos." : "Os certificados que você conquistou."}</p></div></div>` + (!lista.length
     ? vazio("Nenhum certificado ainda", prof ? "Eles aparecem aqui quando um aluno conclui um curso." : "Conclua todas as aulas de um curso para receber o seu.", prof ? "" : `<a class="btn" href="#/cursos">Ver meus cursos</a>`)
-    : `<div class="card tabela"><table><thead><tr>${prof ? "<th>Aluno</th>" : ""}<th>Curso</th><th>Emitido em</th><th>Código</th><th></th></tr></thead><tbody>${lista.map(t => `<tr>${prof ? `<td>${esc(t.nome)}</td>` : ""}<td>${esc(t.curso_titulo)}</td><td>${data(t.emitido_em)}</td><td><code>${esc(t.codigo)}</code></td><td><a class="btn sec" style="min-height:38px;padding:6px 14px" href="#/validar/${esc(t.codigo)}">Abrir</a></td></tr>`).join("")}</tbody></table></div>`);
+    : `<div class="card tabela"><table class="empilha"><thead><tr>${prof ? "<th>Aluno</th>" : ""}<th>Curso</th><th>Emitido em</th><th>Código</th><th></th></tr></thead><tbody>${lista.map(t => `<tr>${prof ? `<td data-l="Aluno">${esc(t.nome)}</td>` : ""}<td data-l="Curso">${esc(t.curso_titulo)}</td><td data-l="Emitido em">${data(t.emitido_em)}</td><td data-l="Código"><code>${esc(t.codigo)}</code></td><td class="acao"><a class="btn sec" style="min-height:38px;padding:6px 14px" href="#/validar/${esc(t.codigo)}">Abrir</a></td></tr>`).join("")}</tbody></table></div>`);
 }
 
 const MODULOS = { 0: "01 · Fundamentos de POO", 16: "02 · Linguagem Python", 20: "03 · Estruturas da linguagem", 48: "04 · Tratamento de exceções", 52: "05 · Interfaces gráficas" };
@@ -212,11 +223,12 @@ async function curso(v, id, aulaId) {
 
   const a = aulas[i], feita = feitas.has(a.id), prox = i + 1 < aulas.length ? `#/curso/${c.id}/${aulas[i + 1].id}` : `#/curso/${c.id}/certificado`;
   box.innerHTML = `<span class="eyebrow">Aula ${i + 1} de ${aulas.length}</span><div class="aula-cab"><h1>${esc(a.titulo)}</h1></div>${midia(a.video)}
-    <div class="abas" role="tablist"><button role="tab" id="t-cont" aria-selected="true" aria-controls="p-cont">${I("file", 18)} Conteúdo</button><button role="tab" id="t-ex" aria-selected="false" aria-controls="p-ex">${I("code", 18)} Exercício ${feita ? `<span class="selo">feito</span>` : ""}</button></div>
+    <div class="abas" role="tablist"><button role="tab" id="t-cont" aria-selected="true" aria-controls="p-cont">${I("file", 18)} Conteúdo</button>${slidesEmbed(a.slides) ? `<button role="tab" id="t-sl" aria-selected="false" aria-controls="p-sl">${I("file", 18)} Slides</button>` : ""}<button role="tab" id="t-ex" aria-selected="false" aria-controls="p-ex">${I("code", 18)} Exercício ${feita ? `<span class="selo">feito</span>` : ""}</button></div>
     <div id="p-cont" role="tabpanel" aria-labelledby="t-cont" class="painel-aula">${formatar(a.conteudo)}<div class="row" style="margin-top:22px"><button class="btn" id="ir-ex">Ir para o exercício ${I("arrow", 18)}</button></div></div>
-    <div id="p-ex" role="tabpanel" aria-labelledby="t-ex" class="painel-aula larga" hidden><div id="quiz"></div></div>`;
-  const aba = ex => { $("#p-cont").hidden = ex; $("#p-ex").hidden = !ex; $("#t-cont").setAttribute("aria-selected", !ex); $("#t-ex").setAttribute("aria-selected", ex); };
-  $("#t-cont").onclick = () => aba(false); $("#t-ex").onclick = () => aba(true); $("#ir-ex").onclick = () => { aba(true); $("#p-ex").scrollIntoView({ block: "start" }); };
+    ${slidesEmbed(a.slides) ? `<div id="p-sl" role="tabpanel" aria-labelledby="t-sl" class="painel-aula larga" hidden>${slidesEmbed(a.slides)}</div>` : ""}<div id="p-ex" role="tabpanel" aria-labelledby="t-ex" class="painel-aula larga" hidden><div id="quiz"></div></div>`;
+  const aba = nome => ["cont", "sl", "ex"].forEach(k => { const t = $("#t-" + k), p = $("#p-" + k); if (!t) return; p.hidden = k !== nome; t.setAttribute("aria-selected", k === nome); });
+  ["cont", "sl", "ex"].forEach(k => { const t = $("#t-" + k); if (t) t.onclick = () => aba(k); });
+  $("#ir-ex").onclick = () => { aba("ex"); $("#p-ex").scrollIntoView({ block: "start" }); };
   if (a.tipo === "codigo") {
     exercicio(c, a, feita, prox);
   } else if (feita) {
@@ -228,7 +240,7 @@ async function curso(v, id, aulaId) {
       if (r.certa) ir(`#/curso/${c.id}/${a.id}`); else msg("Ainda não." + (r.dica ? " Dica: " + r.dica : ""));
     });
   }
-  if (feita) aba(false);
+  if (feita) aba("cont");
 }
 
 /* exercício de código: compilado e corrigido no servidor */
@@ -362,7 +374,7 @@ async function alunosPag(v) {
   if (v !== vez) return;
   migalhas([["Painel", "#/"], ["Alunos"]]);
   app.innerHTML = `<div class="titulo-pagina"><div><h1>Alunos</h1><p>Quem já começou algum dos seus cursos.</p></div></div>` + (!l.length ? vazio("Nenhum aluno com atividade", "Os alunos aparecem aqui depois de concluírem a primeira aula.")
-    : `<div class="card tabela"><table><thead><tr><th>Aluno</th><th>Curso</th><th style="min-width:170px">Progresso</th><th>Última atividade</th><th>Certificado</th></tr></thead><tbody>${l.map(a => `<tr><td><b>${esc(a.nome)}</b><br><span class="mut">${esc(a.email)}</span></td><td>${esc(a.curso)}</td><td><div class="prog-linha"><progress max="${a.total || 1}" value="${a.feitas}" aria-label="Progresso de ${esc(a.nome)}"></progress><b>${pct(a.feitas, a.total)}%</b></div></td><td>${ha(a.ultima)}</td><td>${a.certificado ? `<a href="#/validar/${esc(a.certificado)}">${esc(a.certificado)}</a>` : `<span class="chip cinza">Pendente</span>`}</td></tr>`).join("")}</tbody></table></div>`);
+    : `<div class="card tabela"><table class="empilha"><thead><tr><th>Aluno</th><th>Curso</th><th style="min-width:170px">Progresso</th><th>Última atividade</th><th>Certificado</th></tr></thead><tbody>${l.map(a => `<tr><td data-l="Aluno"><b>${esc(a.nome)}</b><br><span class="mut">${esc(a.email)}</span></td><td data-l="Curso">${esc(a.curso)}</td><td data-l="Progresso"><div class="prog-linha"><progress max="${a.total || 1}" value="${a.feitas}" aria-label="Progresso de ${esc(a.nome)}"></progress><b>${pct(a.feitas, a.total)}%</b></div></td><td data-l="Última atividade">${ha(a.ultima)}</td><td data-l="Certificado">${a.certificado ? `<a href="#/validar/${esc(a.certificado)}">${esc(a.certificado)}</a>` : `<span class="chip cinza">Pendente</span>`}</td></tr>`).join("")}</tbody></table></div>`);
 }
 async function editar(v, id) {
   const novo = id === "novo";
@@ -441,6 +453,8 @@ async function editarAula(v, cursoId, id) {
     <label>Título<input name="titulo" required value="${esc(a.titulo)}"></label>
     <label>Link do vídeo (opcional, YouTube ou .mp4)<input name="video" type="text" placeholder="https://www.youtube.com/watch?v=..." value="${esc(a.video)}"></label>
     <p class="mut">Cole um link normal, compartilhado, Shorts ou Live. A prévia aparece automaticamente.</p><div class="row"><button type="button" class="btn sec" id="yt">Usar título do YouTube</button><span class="mut" id="ytinfo" role="status"></span></div><div id="prev">${midia(a.video)}</div>
+    <label>Slides (opcional, Google Apresentações ou PDF)<input name="slides" type="url" placeholder="https://docs.google.com/presentation/d/..." value="${esc(a.slides || "")}"></label>
+    <p class="mut">No Google Apresentações, clique em Compartilhar e deixe como "qualquer pessoa com o link". Cole o link da barra de endereços. Também serve "Arquivo > Compartilhar > Publicar na web". Os slides aparecem em uma aba "Slides" para o aluno.</p><div id="prev-sl">${slidesEmbed(a.slides)}</div>
     <label>Texto da aula<textarea name="conteudo" rows="10">${esc(a.conteudo)}</textarea></label>
     <p class="mut">Linha em branco separa parágrafos. Use três crases antes e depois de um bloco de código, e **texto** para negrito.</p>
     <label>Tipo de questão<select name="tipo"><option value="codigo">Código (Python)</option><option value="escolha">Múltipla escolha</option></select></label>
@@ -461,6 +475,7 @@ async function editarAula(v, cursoId, id) {
       $("#ytinfo").textContent = `Vídeo de ${r.autor}.`; prev();
     } catch (e) { $("#ytinfo").textContent = traduz(e); }
   };
+  const sl = $("[name=slides]"); sl.oninput = () => { $("#prev-sl").innerHTML = slidesEmbed(sl.value); };
   const tipo = $("[name=tipo]"), trocar = () => { $("#t-codigo").hidden = tipo.value !== "codigo"; $("#t-escolha").hidden = tipo.value !== "escolha"; };
   tipo.value = a.tipo; tipo.onchange = trocar; trocar();
   form("#f", async d => {
@@ -469,7 +484,7 @@ async function editarAula(v, cursoId, id) {
     const certa = todas.findIndex(o => o.k === +d.certa);
     if (!codigo && (todas.length < 2 || certa < 0)) throw new Error("Preencha ao menos duas alternativas e marque uma preenchida como correta.");
     await api("salvarAula", { id: nova ? null : a.id, curso_id: +cursoId, titulo: d.titulo, conteudo: d.conteudo, video: ytId(d.video) ? "https://www.youtube.com/watch?v=" + ytId(d.video) : d.video.trim(),
-      pergunta: d.pergunta, opcoes: codigo ? null : todas.map(o => o.t), certa: codigo ? null : certa,
+      slides: (d.slides || "").trim(), pergunta: d.pergunta, opcoes: codigo ? null : todas.map(o => o.t), certa: codigo ? null : certa,
       dica: d.dica, tipo: d.tipo, inicial: d.inicial, teste: d.teste, saida: d.saida });
     ir(`#/editar/${+cursoId}`);
   });
