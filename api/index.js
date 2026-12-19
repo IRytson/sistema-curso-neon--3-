@@ -231,6 +231,8 @@ const logado = {
       left join progresso p on p.aula_id = a.id and p.aluno = $1
       where c.publicado group by c.id order by c.titulo`, [u.id]);
   },
+  meusCertificados: (_d, u) => sql(`select codigo, curso_titulo, horas, aulas, emitido_em from certificados
+    where aluno = $1 order by emitido_em desc`, [u.id]),
   async curso(d, u) {
     const curso = await um("select * from cursos where id = $1 and (publicado or professor = $2)", [inteiro(d.id), u.id]);
     if (!curso) return { curso: null };
@@ -280,20 +282,63 @@ const logado = {
 
 const professor = {
   painel: (_d, u) => sql("select * from cursos where professor = $1 order by titulo", [u.id]),
-  async indicadoresProfessor(_d, u) {
-    const cursos = await sql(`with totais as (select c.id, c.titulo, count(a.id) total from cursos c left join aulas a on a.curso_id=c.id where c.professor=$1 group by c.id),
-      feitos as (select a.curso_id, p.aluno, count(*) feitas from progresso p join aulas a on a.id=p.aula_id join totais t on t.id=a.curso_id group by a.curso_id,p.aluno)
-      select t.id,t.titulo, coalesce(round(avg(100.0*f.feitas/nullif(t.total,0))),0)::int media from totais t left join feitos f on f.curso_id=t.id group by t.id,t.titulo order by t.titulo`, [u.id]);
-    const resumo = await um(`with totais as (select c.id,count(a.id) total from cursos c join aulas a on a.curso_id=c.id where c.professor=$1 group by c.id),
-      feitos as (select a.curso_id,p.aluno,count(*) feitas from progresso p join aulas a on a.id=p.aula_id join totais t on t.id=a.curso_id group by a.curso_id,p.aluno)
-      select count(distinct f.aluno)::int alunos,coalesce(round(avg(100.0*f.feitas/nullif(t.total,0))),0)::int media from feitos f join totais t on t.id=f.curso_id`, [u.id]);
-    const cert = await um(`select count(*)::int n from certificados t join cursos c on c.id=t.curso_id where c.professor=$1`, [u.id]);
-    const recentes = await sql(`select t.codigo,t.nome,t.curso_titulo,t.emitido_em from certificados t join cursos c on c.id=t.curso_id where c.professor=$1 order by t.emitido_em desc limit 6`, [u.id]);
-    return {...resumo, certificados:cert.n, cursos, recentes};
+  // Números do painel: só cursos do próprio professor.
+  async resumo(_d, u) {
+    const n = await um(`select
+        (select count(*) from cursos where professor = $1 and publicado) publicados,
+        (select count(distinct p.aluno) from progresso p join aulas a on a.id = p.aula_id
+           join cursos c on c.id = a.curso_id where c.professor = $1) alunos,
+        (select count(*) from certificados t join cursos c on c.id = t.curso_id where c.professor = $1) certificados,
+        (select coalesce(round(100 * avg(x.feitas::numeric / x.total)), 0) from (
+           select count(p.aula_id) feitas, (select count(*) from aulas where curso_id = c.id) total
+           from cursos c join aulas a on a.curso_id = c.id join progresso p on p.aula_id = a.id
+           where c.professor = $1 group by c.id, p.aluno) x where x.total > 0) media`, [u.id]);
+    // aulas concluídas por semana, nas últimas 8 semanas (semana começa na segunda)
+    const semanas = await sql(`select to_char(g.w, 'DD/MM') rotulo, count(p.aula_id) total
+      from generate_series(date_trunc('week', now()) - interval '7 weeks', date_trunc('week', now()), interval '1 week') g(w)
+      left join (select p.aula_id, p.feito_em from progresso p join aulas a on a.id = p.aula_id
+                 join cursos c on c.id = a.curso_id where c.professor = $1) p
+        on p.feito_em >= g.w and p.feito_em < g.w + interval '1 week'
+      group by g.w order by g.w`, [u.id]);
+    const recentes = await sql(`(select 'aula' tipo, pe.nome, a.titulo detalhe, p.feito_em quando
+        from progresso p join aulas a on a.id = p.aula_id join cursos c on c.id = a.curso_id
+        join perfis pe on pe.id = p.aluno where c.professor = $1 order by p.feito_em desc limit 6)
+      union all (select 'certificado', t.nome, t.curso_titulo, t.emitido_em from certificados t
+        join cursos c on c.id = t.curso_id where c.professor = $1 order by t.emitido_em desc limit 6)
+      order by quando desc limit 6`, [u.id]);
+    return { ...n, semanas, recentes };
+  },
+  alunosProf: (_d, u) => sql(`select pe.id, pe.nome, pe.email, c.id curso_id, c.titulo curso,
+      count(p.aula_id) feitas, (select count(*) from aulas where curso_id = c.id) total,
+      max(p.feito_em) ultima,
+      (select codigo from certificados t where t.aluno = pe.id and t.curso_id = c.id) certificado
+    from cursos c join aulas a on a.curso_id = c.id join progresso p on p.aula_id = a.id
+    join perfis pe on pe.id = p.aluno where c.professor = $1
+    group by pe.id, c.id order by pe.nome, c.titulo`, [u.id]),
+  certificadosProf: (_d, u) => sql(`select t.codigo, t.nome, t.curso_titulo, t.emitido_em from certificados t
+    join cursos c on c.id = t.curso_id where c.professor = $1 order by t.emitido_em desc limit 500`, [u.id]),
+  // Cola o link de vários vídeos de uma vez (tela "Vídeos das aulas").
+  async salvarVideos(d, u) {
+    await meuCurso(u, d.curso_id);
+    exigir(Array.isArray(d.videos) && d.videos.length <= 500, "Dados inválidos");
+    const itens = d.videos.map((v, k) => {
+      const bruto = texto(v.video ?? "", 500);
+      const video = ytId(bruto) ? "https://www.youtube.com/watch?v=" + ytId(bruto) : bruto;
+      exigir(!video || ytId(video) || (/^https:\/\//.test(video) && /\.mp4(\?|$)/i.test(video)), `Link inválido na aula ${k + 1}. Use um link do YouTube ou um arquivo .mp4 com https.`);
+      return [video, inteiro(v.id)];
+    });
+    const c = await pool.connect();
+    try {
+      await c.query("begin");
+      for (const [video, id] of itens) await c.query("update aulas set video = $1 where id = $2 and curso_id = $3", [video, id, d.curso_id]);
+      await c.query("commit");
+    } catch (e) { await c.query("rollback"); throw e; }
+    finally { c.release(); }
+    return { salvos: itens.length };
   },
   async editar(d, u) {
     const curso = await meuCurso(u, d.id);
-    const aulas = await sql("select id, titulo from aulas where curso_id = $1 order by ordem", [curso.id]);
+    const aulas = await sql("select id, titulo, video from aulas where curso_id = $1 order by ordem", [curso.id]);
     const turma = await sql(`select u.id, u.nome, u.email, count(*) feitas, $2::int total,
         (select codigo from certificados t where t.aluno = u.id and t.curso_id = $1) certificado
       from progresso p join aulas a on a.id = p.aula_id join perfis u on u.id = p.aluno
@@ -424,8 +469,6 @@ module.exports = async (req, res) => {
     exigir(req.method === "POST" && req.headers["x-app"] === "1", "Requisição inválida", 400);
     const d = await corpo(req);
     const nome = String(d?.acao);
-    // A disponibilidade do Google não depende de uma sessão ou consulta ao Neon.
-    if (nome === "googleDisponivel") return enviar(200, { dados: Boolean(googleConfig()) });
     const t = lerToken(req);
     const u = t ? await um(`select p.id, p.nome, p.email, p.papel from sessoes s join perfis p on p.id = s.usuario
       where s.token = $1 and s.expira > now()`, [sha(t)]) : undefined;

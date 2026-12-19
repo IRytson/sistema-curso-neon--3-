@@ -69,145 +69,200 @@ function midia(v) {
   return "";
 }
 
-/* ---------- identidade e navegação ---------- */
-const paths = { home:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>', book:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8"/>', award:'<circle cx="12" cy="9" r="5"/><path d="m8 13-2 8 6-3 6 3-2-8"/>', user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>', users:'<path d="M16 21v-2a6 6 0 0 0-12 0v2m16 0v-2a6 6 0 0 0-3-5"/><circle cx="10" cy="7" r="4"/><path d="M17 3a4 4 0 0 1 0 8"/>', chart:'<path d="M3 3v18h18M7 15l5-5 4 3 5-7"/>', code:'<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/>', play:'<path d="m8 4 13 8-13 8z"/>', arrow:'<path d="M3 12h18m-7-7 7 7-7 7"/>', logout:'<path d="M10 4H4v16h6m4-13 5 5-5 5m-5-5h10"/>', menu:'<path d="M3 6h18M3 12h18M3 18h18"/>', check:'<path d="m5 12 4 4L19 6"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' };
-const ico = name => `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]||paths.book}</svg>`;
-const googleIcon = `<svg width="21" height="21" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.2 3.61l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.77 7.18l7.73 6C44.41 38.04 46.98 31.9 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.97-6.19a24 24 0 0 0 0 21.56Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>`;
-const pct = c => Number(c.total) ? Math.min(100, Math.round(100*Number(c.feitas||0)/Number(c.total))) : 0;
-function courseArt(c) {
-  const t=String(c.titulo).toLowerCase();
-  if(t.includes("python")||t.includes("objetos")||t.includes("poo")) return `<svg class="course-symbol" viewBox="0 0 80 80" aria-hidden="true"><path fill="#3575a8" d="M39 5c-18 0-17 7-17 17h19v4H15C4 26 3 36 3 45c0 11 5 17 14 17h7V49c0-9 7-15 16-15h19V19C59 8 51 5 39 5Z"/><path fill="#ffd34d" d="M41 75c18 0 17-7 17-17H39v-4h26c11 0 12-10 12-19 0-11-5-17-14-17h-7v13c0 9-7 15-16 15H21v15c0 11 8 14 20 14Z"/><circle cx="31" cy="15" r="3" fill="white"/><circle cx="49" cy="65" r="3" fill="white"/></svg>`;
-  if(t.includes("javascript"))return '<span class="js-symbol">JS</span>';
-  if(t.includes("html")||t.includes("css"))return '<span class="html-symbol">HTML</span><span class="css-symbol">CSS</span>';
-  return `<span class="generic-symbol">${ico("book")}</span>`;
+/* ---------- ícones, migalhas e menu ---------- */
+const ICONES = {
+  home:'<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+  award:'<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.4.6 4 2.2 4 5.2"/>',
+  chart:'<path d="M4 20V4"/><path d="M4 20h16"/><path d="m8 15 4-5 3 3 5-7"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  check:'<path d="m5 12 5 5 9-10"/>',
+  play:'<path d="M8 5v14l11-7z"/>',
+  video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+  code:'<path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/>',
+  file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>',
+  cap:'<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pie:'<path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+};
+const I = (n, s = 20) => `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n] || ""}</svg>`;
+const pct = (f, t) => t ? Math.round(100 * Number(f) / Number(t)) : 0;
+const ha = d => {
+  const s = (Date.now() - new Date(d)) / 1000;
+  if (s < 90) return "agora há pouco";
+  if (s < 3600) return `há ${Math.round(s / 60)} min`;
+  if (s < 86400) return `há ${Math.round(s / 3600)} h`;
+  if (s < 172800) return "ontem";
+  return new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+};
+function migalhas(itens) {                   // [["Texto","#/rota"], ["Atual"]]
+  $("#crumbs").innerHTML = itens.map((x, k) => k < itens.length - 1 ? `<a href="${x[1]}">${esc(x[0])}</a><span aria-hidden="true">›</span>` : `<b aria-current="page">${esc(x[0])}</b>`).join("");
 }
-function navLayout(pag) {
-  const prof=perfil?.papel==="professor", active=!!perfil && pag!=="validar";
-  document.body.classList.toggle("dashboard-mode",active);
-  document.body.classList.toggle("auth-mode",!perfil && pag!=="validar");
-  const side=$("#sidebar"); side.hidden=!active;
-  if(!active){side.innerHTML="";return;}
-  const items=prof?[["","home","Painel"],["cursos","book","Cursos"],["aulas","play","Aulas"],["exercicios","code","Exercícios"],["alunos","users","Alunos"],["relatorios","chart","Relatórios"],["certificados","award","Certificados"],["senha","user","Configurações"]]:[["","home","Início"],["cursos","book","Meus cursos"],["certificados","award","Certificados"],["conquistas","check","Conquistas"],["senha","user","Perfil"]];
-  const sel=pag==="curso"||pag==="editar"?"cursos":pag==="aula"?"aulas":pag;
-  side.innerHTML=`<a class="side-brand" href="#/"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMxNTliODAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNzU3NGYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iOTYiIGhlaWdodD0iOTYiIHJ4PSIyNSIgZmlsbD0idXJsKCNnKSIvPjxwYXRoIGQ9Ik0xOSA3MCAzOSA0OSA1MSA2MSA3NyAyOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYTdmM2QwIiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMCAyNUg2MUw1MSAzNkg0MFY1MkwyOSA2NFYzNkgyMFoiIGZpbGw9IndoaXRlIi8+PHBhdGggZD0iTTYyIDI5SDc3VjQ0IiBmaWxsPSJub25lIiBzdHJva2U9IiNhN2YzZDAiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+" alt="">Trilha</a>${prof?'<span class="side-role">Professor</span>':''}<nav aria-label="Menu principal">${items.map(([r,i,t])=>`<a href="#/${r}" ${sel===r?'aria-current="page"':''}>${ico(i)}<span>${t}</span></a>`).join("")}</nav><div class="side-bottom"><button type="button" id="side-logout">${ico("logout")} Sair</button></div>`;
-  $("#side-logout").onclick=()=>$("#sair")?.click();
-  document.body.classList.remove("nav-open");
-  $("#menu-toggle").setAttribute("aria-expanded","false");
+function montarMenu(pag) {
+  const prof = perfil.papel === "professor";
+  const itens = prof
+    ? [["", "#/", "Painel", "chart"], ["cursos", "#/cursos", "Cursos", "book"], ["alunos", "#/alunos", "Alunos", "users"], ["certificados", "#/certificados", "Certificados", "award"], ["senha", "#/senha", "Perfil", "user"]]
+    : [["", "#/", "Início", "home"], ["cursos", "#/cursos", "Meus cursos", "book"], ["certificados", "#/certificados", "Certificados", "award"], ["senha", "#/senha", "Perfil", "user"]];
+  const ativo = ["curso", "editar", "aula"].includes(pag) ? "cursos" : pag;
+  $("#menu").innerHTML = itens.map(([k, h, t, ic]) => `<a href="${h}" ${k === ativo ? 'aria-current="page"' : ""}>${I(ic)}<span class="txt">${t}</span></a>`).join("");
+  $("#papel").textContent = prof ? "Professor" : "Aluno";
 }
-function studentCard(c) {return `<article class="card course-card new-course"><div class="course-cover"><span class="cover-label">TRILHA / CURSOS</span>${courseArt(c)}<span class="cover-index">${ico("arrow")}</span></div><div class="course-info"><span class="course-state ${pct(c)===100?"done":Number(c.feitas)?"ongoing":""}"><i></i>${pct(c)===100?"Concluído":Number(c.feitas)?"Em andamento":"Disponível"}</span><h2>${esc(c.titulo)}</h2><p class="mut">${c.total} aulas · ${c.horas} h</p><div class="course-progress"><progress max="${c.total||1}" value="${c.feitas}" aria-label="Progresso"></progress><strong>${pct(c)}%</strong></div><a class="btn sec" href="#/curso/${c.id}">${pct(c)===100?"Revisar curso":Number(c.feitas)?"Continuar curso":"Começar curso"} ${ico("arrow")}</a></div></article>`;}
+const capaCurso = (id) => `<div class="capa c${Number(id) % 4}" aria-hidden="true">${I("code", 44)}</div>`;
+const vazio = (titulo, texto, acao = "") => `<div class="card vazio"><h3>${titulo}</h3><p style="margin:0 auto 14px">${texto}</p>${acao}</div>`;
 
 /* ---------- conta ---------- */
+const LOGO = `<svg class="logo-inline" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><linearGradient id="auth-gradient" x2="1" y2="1"><stop stop-color="#1fb68d"/><stop offset="1" stop-color="#0a6a58"/></linearGradient></defs><rect width="96" height="96" rx="25" fill="url(#auth-gradient)"/><path d="M19 70 39 49 51 61 77 29" fill="none" stroke="#a7f3d0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 25H61L51 36H40V52L29 64V36H20Z" fill="white"/><path d="M62 29H77V44" fill="none" stroke="#a7f3d0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function telaEntrar(modo = "entrar") {
-  const t = { entrar:["Entrar","Entrar"], criar:["Crie sua conta","Criar conta"] }[modo];
-  app.innerHTML = `<div class="auth-layout"><aside class="auth-art"><div class="auth-brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMxNTliODAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNzU3NGYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iOTYiIGhlaWdodD0iOTYiIHJ4PSIyNSIgZmlsbD0idXJsKCNnKSIvPjxwYXRoIGQ9Ik0xOSA3MCAzOSA0OSA1MSA2MSA3NyAyOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYTdmM2QwIiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMCAyNUg2MUw1MSAzNkg0MFY1MkwyOSA2NFYzNkgyMFoiIGZpbGw9IndoaXRlIi8+PHBhdGggZD0iTTYyIDI5SDc3VjQ0IiBmaWxsPSJub25lIiBzdHJva2U9IiNhN2YzZDAiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+" alt=""><strong>Trilha<span class="brand-dot">.</span></strong></div><span class="eyebrow">EDUCAÇÃO DIGITAL</span><h2>Seu futuro<br>começa <em>aqui.</em></h2><p>Aprenda no seu ritmo, pratique seus conhecimentos e conquiste novas habilidades.</p><div class="auth-features">${[["play","Cursos online"],["code","Exercícios práticos"],["award","Certificados"]].map(([i,t])=>`<div><span>${ico(i)}</span>${t}</div>`).join("")}</div><div class="auth-art-footer"><span class="live-dot"></span> Seu espaço para aprender e evoluir.</div></aside><section class="card estreito"><span class="auth-kicker">${modo === "criar" ? "COMECE SUA JORNADA" : "SUA JORNADA CONTINUA"}</span><h1>${modo === "criar" ? "Crie sua conta" : "Bem-vindo de volta!"}</h1><p class="mut">${modo === "criar" ? "Comece sua jornada de aprendizagem gratuitamente." : "Acesse sua conta para continuar."}</p><a class="google-login" href="/api?google=start">${googleIcon} Continuar com Google</a><p class="google-status" role="status" hidden></p><div class="auth-divider">ou continue com e-mail</div><form id="f">
-    ${modo === "criar" ? `<label>Nome completo<input placeholder="Seu nome completo" name="nome" required minlength="2" maxlength="80" autocomplete="name"><small class="mut">Como aparecerá no certificado.</small></label>` : ""}
+  const criar = modo === "criar";
+  app.innerHTML = `<div class="auth"><aside class="auth-art"><a class="marca" href="#/">${LOGO}<span>${esc(document.title)}</span></a><span class="eyebrow">Educação digital</span><h2>Seu futuro começa aqui.</h2><p>Aprenda no seu ritmo, pratique e conquiste novas habilidades.</p><ul class="auth-lista"><li><span class="ico-box">${I("play")}</span>Videoaulas objetivas</li><li><span class="ico-box">${I("code")}</span>Exercícios de código corrigidos na hora</li><li><span class="ico-box">${I("award")}</span>Certificado ao concluir</li></ul></aside>
+  <section class="auth-form"><h1>${criar ? "Crie sua conta" : "Bem-vindo de volta!"}</h1><p class="mut">${criar ? "Comece sua jornada de aprendizagem." : "Entre para continuar seus estudos."}</p>
+  <a class="google-login" href="/api?google=start"><span class="google-g">G</span> Continuar com Google</a><div class="auth-divider">ou continue com e-mail</div><form id="f" style="margin-top:20px">
+    ${criar ? `<label>Nome completo<input name="nome" required minlength="2" maxlength="80" autocomplete="name"><small>Como aparecerá no certificado.</small></label>` : ""}
     <label>E-mail<input name="email" type="email" placeholder="voce@exemplo.com" required autocomplete="email"></label>
-    <label>Senha<span class="password-wrap"><input name="senha" type="password" required minlength="6" maxlength="100" placeholder="${modo === "criar" ? "No mínimo 6 caracteres" : "Sua senha"}" autocomplete="${modo === "criar" ? "new-password" : "current-password"}"><button type="button" class="password-toggle" aria-label="Mostrar senha">Mostrar</button></span></label>
-    ${modo === "criar" ? `<label>Confirme sua senha<span class="password-wrap"><input name="confirmacao" type="password" required minlength="6" maxlength="100" autocomplete="new-password" placeholder="Repita sua senha"><button type="button" class="password-toggle" aria-label="Mostrar senha">Mostrar</button></span></label>` : ""}
-    <p id="msg" role="status"></p><button class="btn auth-submit">${t[1]} ${ico("arrow")}</button></form>
-    <p class="auth-switch"><span>${modo === "entrar" ? "Ainda não tem uma conta?" : "Já tem uma conta?"}</span> <button type="button" class="auth-switch-link" data-m="${modo === "entrar" ? "criar" : "entrar"}">${modo === "entrar" ? "Cadastre-se" : "Entrar"}</button></p>
-    ${modo === "entrar" ? `<p class="mut">Professor e aluno entram por aqui. Esqueceu a senha? Peça uma nova ao professor.</p>` : ""}</section></div>`;
+    <label>Senha<span class="password-wrap"><input name="senha" type="password" required minlength="6" maxlength="100" placeholder="${criar ? "No mínimo 6 caracteres" : "Sua senha"}" autocomplete="${criar ? "new-password" : "current-password"}"><button type="button" class="password-toggle" aria-label="Mostrar senha">Mostrar</button></span></label>
+    ${criar ? `<label>Confirme sua senha<span class="password-wrap"><input name="confirmacao" type="password" required minlength="6" maxlength="100" autocomplete="new-password"><button type="button" class="password-toggle" aria-label="Mostrar senha">Mostrar</button></span></label>` : ""}
+    <p id="msg" role="status" class="msg" style="margin-top:0"></p><button class="btn">${criar ? "Criar conta" : "Entrar"} ${I("arrow", 18)}</button></form>
+  <p class="auth-switch"><span>${criar ? "Já tem uma conta?" : "Ainda não tem uma conta?"}</span><button type="button" class="auth-switch-link" data-m="${criar ? "entrar" : "criar"}">${criar ? "Entrar" : "Cadastre-se"}</button></p>
+  ${criar ? "" : `<p class="mut" style="text-align:center;margin:0 auto">Esqueceu a senha? Peça uma nova ao professor.</p>`}</section></div>`;
   app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => telaEntrar(b.dataset.m));
-  const googleStatus = $(".google-status");
-  api("googleDisponivel").then(ok => { if (googleStatus.isConnected && ok === false) { googleStatus.textContent = "Google indisponível no momento. Você também pode entrar com e-mail."; googleStatus.hidden = false; } }).catch(()=>{});
   const error = new URLSearchParams(location.search).get("auth_error");
-  if (error) { msg(error); history.replaceState(null,"",location.pathname+location.hash); }
-  app.querySelectorAll(".password-toggle").forEach(b => b.onclick = () => { const i=b.previousElementSibling; i.type=i.type === "password" ? "text" : "password"; b.textContent=i.type === "password" ? "Mostrar" : "Ocultar"; b.setAttribute("aria-label",b.textContent+" senha"); });
-  form("#f", async v => { if (modo === "criar" && v.senha !== v.confirmacao) throw new Error("As senhas não coincidem."); await api(modo === "criar" ? "cadastrar" : "entrar", v); await sessao(); });
+  if (error) { msg(error); history.replaceState(null, "", location.pathname + location.hash); }
+  app.querySelectorAll(".password-toggle").forEach(b => b.onclick = () => { const i = b.previousElementSibling; i.type = i.type === "password" ? "text" : "password"; b.textContent = i.type === "password" ? "Mostrar" : "Ocultar"; b.setAttribute("aria-label", b.textContent + " senha"); });
+  form("#f", async v => { if (criar && v.senha !== v.confirmacao) throw new Error("As senhas não coincidem."); await api(criar ? "cadastrar" : "entrar", v); await sessao(); });
 }
 function telaSenha() {
-  app.innerHTML = `<section class="card estreito"><h1>Trocar senha</h1><form id="f"><label>Senha atual<input name="atual" type="password" required autocomplete="current-password"></label><label>Senha nova<input name="nova" type="password" minlength="6" required autocomplete="new-password"></label><p id="msg" role="status"></p><button class="btn">Salvar senha</button></form><p><a href="#/">Voltar</a></p></section>`;
-  const link = document.createElement("a"); link.className="google-login"; link.href="/api?google=start&link=1"; link.textContent="Vincular minha conta Google"; if ($("#f")?.elements.atual) $("#f").after(link);
+  migalhas([["Início", "#/"], ["Perfil"]]);
+  app.innerHTML = `<div class="titulo-pagina"><div><h1>Perfil</h1><p>Seus dados e sua senha.</p></div></div>
+  <section class="card estreito"><div class="perfil-cab"><span class="avatar">${esc(perfil.nome.trim()[0] || "?").toUpperCase()}</span><div><h2>${esc(perfil.nome)}</h2><p class="mut">${perfil.papel === "professor" ? "Professor" : "Aluno"}${perfil.email ? " · " + esc(perfil.email) : ""}</p></div></div>
+  <h3>Trocar senha</h3><form id="f"><label>Senha atual<input name="atual" type="password" required autocomplete="current-password"></label><label>Senha nova<input name="nova" type="password" minlength="6" required autocomplete="new-password"></label><p id="msg" role="status" class="msg"></p><button class="btn">Salvar senha</button></form></section>`;
+  const link = document.createElement("a"); link.className = "google-login"; link.href = "/api?google=start&link=1"; link.textContent = "Vincular minha conta Google"; api("googleDisponivel").then(ok => { if (ok && $("#f")?.elements.atual) $("#f").after(link); }).catch(() => {});
   form("#f", async (v, f) => { await api("trocarSenha", v); f.reset(); msg("Senha trocada.", true); });
 }
 
 /* ---------- aluno ---------- */
-async function inicio(v, pag="") {
-  if (perfil.papel === "professor") return painel(v,pag);
+function cartaoCurso(c) {
+  const p = pct(c.feitas, c.total);
+  return `<a class="curso-card" href="#/curso/${c.id}">${capaCurso(c.id)}<div class="curso-corpo"><h3>${esc(c.titulo)}</h3><p class="mut">${c.total} aulas · ${c.horas} h</p><div class="prog-linha"><progress max="${c.total || 1}" value="${c.feitas}" aria-label="Progresso de ${esc(c.titulo)}"></progress><b>${p}%</b></div><div class="acoes"><span class="btn sec" style="min-height:40px;padding:8px 16px">${p === 100 ? "Rever curso" : c.feitas ? "Continuar" : "Começar"}</span></div></div></a>`;
+}
+async function inicio(v) {
+  if (perfil.papel === "professor") return painel(v);
   const cursos = await api("cursos");
   if (v !== vez) return;
-  const emCurso=cursos.find(c=>Number(c.feitas)>0&&pct(c)<100)||cursos.find(c=>pct(c)<100);
-  const concluidos=cursos.filter(c=>Number(c.total)>0&&Number(c.feitas)===Number(c.total));
-  if(pag==="certificados"||pag==="conquistas") {
-    app.innerHTML=`<div class="page-heading"><h1>${pag==="certificados"?"Meus certificados":"Minhas conquistas"}</h1><p class="mut">Acompanhe os resultados da sua jornada.</p></div><div class="stats"><div><small>Cursos concluídos</small><strong>${concluidos.length}</strong></div><div><small>Aulas concluídas</small><strong>${cursos.reduce((n,c)=>n+Number(c.feitas||0),0)}</strong></div></div><div class="cards">${concluidos.map(c=>`<article class="card"><div class="metric-icon">${ico("award")}</div><h2>${esc(c.titulo)}</h2><p class="mut">${c.horas} horas · curso concluído</p><a class="btn" href="#/curso/${c.id}/certificado">Ver certificado</a></article>`).join("")||'<p class="mut">Conclua um curso para liberar seu certificado.</p>'}</div>`;return;
-  }
-  app.innerHTML = `<div class="page-heading"><span class="page-kicker">${pag==="cursos"?"BIBLIOTECA":"ESPAÇO DO ALUNO"}</span><h1>${pag==="cursos"?"Meus cursos":`Olá, ${esc(perfil.nome.split(" ")[0])}!`}</h1><p class="mut">Que bom ter você aqui. Continue sua jornada de aprendizado.</p></div>${pag!=="cursos"&&emCurso?`<section class="resume-banner"><div><span class="resume-label"><span class="live-dot"></span> ${Number(emCurso.feitas)?"Continue de onde parou":"Comece sua jornada"}</span><h2>${esc(emCurso.titulo)}</h2><p>${pct(emCurso)}% concluído</p><progress max="${emCurso.total||1}" value="${emCurso.feitas}" aria-label="Progresso do curso"></progress></div><div class="resume-art">${courseArt(emCurso)}<a class="btn" href="#/curso/${emCurso.id}">${ico("play")} ${Number(emCurso.feitas)?"Continuar aula":"Começar curso"}</a></div></section>`:""}${pag!=="cursos"?`<div class="stats student-stats">${[["book",cursos.length,"Cursos disponíveis"],["check",cursos.reduce((n,c)=>n+Number(c.feitas||0),0),"Aulas concluídas"],["award",concluidos.length,"Cursos concluídos"]].map(([i,n,t])=>`<div><span class="metric-icon">${ico(i)}</span><div><small>${t}</small><strong>${n}</strong></div></div>`).join("")}</div>`:""}<div class="section-heading"><h2>${pag==="cursos"?"Todos os cursos":"Meus cursos"}</h2>${pag!=="cursos"?'<a class="text-action" href="#/cursos">Ver todos →</a>':''}</div><div class="cards student-cards">${cursos.map(studentCard).join("")||'<p>Nenhum curso publicado ainda.</p>'}</div>`;
+  migalhas([["Início"]]);
+  const andamento = cursos.find(c => Number(c.feitas) > 0 && Number(c.feitas) < Number(c.total)) || cursos.find(c => Number(c.feitas) < Number(c.total));
+  const banner = andamento ? (() => { const p = pct(andamento.feitas, andamento.total); return `<section class="continuar" aria-label="Continue de onde parou"><div><span class="eyebrow">Continue de onde parou</span><h2>${esc(andamento.titulo)}</h2><div class="prog-linha"><progress max="${andamento.total || 1}" value="${andamento.feitas}" aria-label="Progresso"></progress><span>${p}% concluído</span></div></div><a class="btn claro" href="#/curso/${andamento.id}">${Number(andamento.feitas) ? "Continuar" : "Começar"} ${I("arrow", 18)}</a></section>`; })() : "";
+  app.innerHTML = `<div class="titulo-pagina"><div><h1>Olá, ${esc(perfil.nome.split(" ")[0])}!</h1><p>Vamos continuar aprendendo hoje.</p></div></div>${banner}
+  <div class="section-heading"><h2>Meus cursos</h2><a href="#/cursos">Ver todos</a></div>
+  ${cursos.length ? `<div class="cards">${cursos.map(cartaoCurso).join("")}</div>` : vazio("Nenhum curso por aqui ainda", "Volte quando o professor liberar o primeiro.")}`;
+}
+async function cursosPag(v) {
+  if (perfil.papel === "professor") return cursosProf(v);
+  const cursos = await api("cursos");
+  if (v !== vez) return;
+  migalhas([["Início", "#/"], ["Meus cursos"]]);
+  app.innerHTML = `<div class="titulo-pagina"><div><h1>Meus cursos</h1><p>Todos os cursos disponíveis para você.</p></div></div>${cursos.length ? `<div class="cards">${cursos.map(cartaoCurso).join("")}</div>` : vazio("Nenhum curso publicado", "Quando o professor publicar um curso, ele aparece aqui.")}`;
+}
+async function certificadosPag(v) {
+  const prof = perfil.papel === "professor";
+  const lista = await api(prof ? "certificadosProf" : "meusCertificados");
+  if (v !== vez) return;
+  migalhas([["Início", "#/"], ["Certificados"]]);
+  app.innerHTML = `<div class="titulo-pagina"><div><h1>Certificados</h1><p>${prof ? "Certificados emitidos nos seus cursos." : "Os certificados que você conquistou."}</p></div></div>` + (!lista.length
+    ? vazio("Nenhum certificado ainda", prof ? "Eles aparecem aqui quando um aluno conclui um curso." : "Conclua todas as aulas de um curso para receber o seu.", prof ? "" : `<a class="btn" href="#/cursos">Ver meus cursos</a>`)
+    : `<div class="card tabela"><table><thead><tr>${prof ? "<th>Aluno</th>" : ""}<th>Curso</th><th>Emitido em</th><th>Código</th><th></th></tr></thead><tbody>${lista.map(t => `<tr>${prof ? `<td>${esc(t.nome)}</td>` : ""}<td>${esc(t.curso_titulo)}</td><td>${data(t.emitido_em)}</td><td><code>${esc(t.codigo)}</code></td><td><a class="btn sec" style="min-height:38px;padding:6px 14px" href="#/validar/${esc(t.codigo)}">Abrir</a></td></tr>`).join("")}</tbody></table></div>`);
 }
 
+const MODULOS = { 0: "01 · Fundamentos de POO", 16: "02 · Linguagem Python", 20: "03 · Estruturas da linguagem", 48: "04 · Tratamento de exceções", 52: "05 · Interfaces gráficas" };
 async function curso(v, id, aulaId) {
   const { curso: c, aulas, feitas: ids } = await api("curso", { id });
   if (v !== vez) return;
-  if (!c) { app.innerHTML = `<p>Curso não disponível. <a href="#/">Voltar aos cursos</a></p>`; return; }
+  if (!c) { migalhas([["Meus cursos", "#/cursos"], ["Curso"]]); app.innerHTML = vazio("Curso não disponível", "Ele pode ter sido despublicado.", `<a class="btn" href="#/cursos">Ver cursos</a>`); return; }
   const feitas = new Set(ids);
   let livre = aulas.findIndex(a => !feitas.has(a.id)); if (livre < 0) livre = aulas.length;
   const n = aulas.filter(a => feitas.has(a.id)).length;
   let i = aulaId === "certificado" ? aulas.length : aulas.findIndex(a => a.id === +aulaId);
   if (i < 0 || (i > livre && !feitas.has(aulas[i]?.id))) i = livre;
-  const item = (href, num, titulo, feita, pode, k) => `<li class="${feita ? "feita" : ""}"><a href="${href}" class="${pode ? "" : "trava"}" ${pode ? "" : 'tabindex="-1" aria-disabled="true"'} ${k === i ? 'aria-current="step"' : ""}><span class="n">${feita ? "✓" : num}</span>${esc(titulo)}</a></li>`;
-  const modulos = {0:"01 · Fundamentos de POO",16:"02 · Linguagem Python",20:"03 · Estruturas da linguagem",48:"04 · Tratamento de exceções",52:"05 · Interfaces gráficas"};
-  const oficial = /poo com python|programação orientada a objetos.*python/i.test(c.titulo) && aulas.length >= 53;
-  const itens = (ini,fim) => aulas.slice(ini,fim).map((a,j)=>{const k=ini+j;return item(`#/curso/${c.id}/${a.id}`,k+1,a.titulo,feitas.has(a.id),k<=livre||feitas.has(a.id),k);}).join("");
-  const grupos=oficial?Object.keys(modulos).map(Number).map((ini,j,keys)=>{const fim=keys[j+1]??aulas.length;return `<details class="lesson-module" ${i>=ini&&i<fim?"open":""}><summary>${esc(modulos[ini])}</summary><ol class="trilha">${itens(ini,fim)}</ol></details>`;}).join(""):`<details class="lesson-module" open><summary>Aulas do curso</summary><ol class="trilha">${itens(0,aulas.length)}</ol></details>`;
-  app.innerHTML = `<div class="lesson-layout"><nav class="lesson-nav" aria-label="Aulas"><div class="lesson-nav-head"><a href="#/cursos">← Meus cursos</a><h3>${esc(c.titulo)}</h3><p>${aulas.length?Math.round(100*n/aulas.length):0}% concluído · ${n}/${aulas.length} aulas</p><progress max="${aulas.length||1}" value="${n}" aria-label="Progresso"></progress></div>${grupos}<ol class="trilha cert-nav">${item(`#/curso/${c.id}/certificado`,"★","Certificado",false,aulas.length>0&&livre===aulas.length,aulas.length)}</ol></nav><div class="lesson-main"><div class="breadcrumb"><a href="#/cursos">Meus cursos</a><span>›</span><span>${esc(c.titulo)}</span>${i<aulas.length?`<span>›</span><span>Aula ${i+1}</span>`:""}</div><section class="card lesson-card" id="conteudo"></section></div></div>`;
+  if (i >= aulas.length && aulaId !== "certificado" && aulas.length && livre < aulas.length) i = livre;
+  const item = (href, num, titulo, feita, pode, k, ic) => `<li class="${feita ? "feita" : ""}"><a href="${href}" class="${pode ? "" : "trava"}" ${pode ? "" : 'tabindex="-1" aria-disabled="true"'} ${k === i ? 'aria-current="step"' : ""}><span class="n">${feita ? I("check", 14) : (ic || num)}</span><span>${esc(titulo)}</span></a></li>`;
+  const oficial = c.titulo === "POO com Python — Ementa oficial";
+  const grupos = []; // [{titulo, de, ate}]
+  if (oficial) { const ks = Object.keys(MODULOS).map(Number).sort((a, b) => a - b); ks.forEach((k, j) => grupos.push({ titulo: MODULOS[k], de: k, ate: Math.min(ks[j + 1] ?? aulas.length, aulas.length) })); }
+  else grupos.push({ titulo: null, de: 0, ate: aulas.length });
+  const lista = g => `<ol class="trilha">${aulas.slice(g.de, g.ate).map((a, j) => { const k = g.de + j; return item(`#/curso/${c.id}/${a.id}`, k + 1, a.titulo, feitas.has(a.id), k <= livre || feitas.has(a.id), k); }).join("")}</ol>`;
+  const menuAulas = grupos.map(g => {
+    if (!g.titulo) return lista(g);
+    const fe = aulas.slice(g.de, g.ate).filter(a => feitas.has(a.id)).length;
+    return `<details class="modulo" ${i >= g.de && i < g.ate ? "open" : ""}><summary><span>${esc(g.titulo)}</span><span class="row" style="gap:6px;flex-wrap:nowrap"><small>${fe}/${g.ate - g.de}</small><span class="seta">${I("chev", 16)}</span></span></summary>${lista(g)}</details>`;
+  }).join("");
+  const cert = `<ol class="trilha" style="padding-top:6px">${item(`#/curso/${c.id}/certificado`, "★", "Certificado de conclusão", false, aulas.length > 0 && livre === aulas.length, aulas.length, I("award", 14))}</ol>`;
+  const p = pct(n, aulas.length);
+  const atual = i < aulas.length ? aulas[i] : null;
+  migalhas([["Meus cursos", "#/cursos"], [c.titulo, `#/curso/${c.id}`], [atual ? atual.titulo : "Certificado"]]);
+  app.innerHTML = `<div class="player"><aside class="curso-lado" aria-label="Conteúdo do curso"><div class="curso-topo"><strong>${esc(c.titulo)}</strong><span>${p}% concluído · ${aulas.length - n ? `faltam ${aulas.length - n} de ${aulas.length} aulas` : "todas as aulas feitas"}</span><progress max="${aulas.length || 1}" value="${n}" aria-label="Progresso do curso"></progress><button type="button" class="btn claro" id="ver-etapas" aria-expanded="false" aria-controls="etapas">${I("book", 18)} Ver etapas do curso <span class="seta">${I("chev", 16)}</span></button></div><nav aria-label="Aulas" id="etapas">${menuAulas}${cert}</nav></aside><section class="aula-main" id="conteudo"></section></div>`;
+  $("#ver-etapas").onclick = e => { const lado = $(".curso-lado"), ab = lado.classList.toggle("aberto"); e.currentTarget.setAttribute("aria-expanded", ab); if (ab) $("#etapas [aria-current=step]")?.scrollIntoView({ block: "center" }); };
+  const nav = $("#etapas"), atualEl = nav.querySelector("[aria-current=step]");
+  if (atualEl && matchMedia("(min-width:901px)").matches) nav.scrollTop = Math.max(0, atualEl.offsetTop - nav.offsetTop - 120);
   const box = $("#conteudo");
-  if (!aulas.length) { box.textContent = "Este curso ainda não tem aulas."; return; }
-  if (i === aulas.length) return certificado(v, box, c);
+  if (!aulas.length) { box.innerHTML = vazio("Este curso ainda não tem aulas", "O professor ainda está montando o conteúdo."); return; }
+  if (i === aulas.length) { box.className = "aula-main card"; return certificado(v, box, c); }
 
   const a = aulas[i], feita = feitas.has(a.id), prox = i + 1 < aulas.length ? `#/curso/${c.id}/${aulas[i + 1].id}` : `#/curso/${c.id}/certificado`;
-  box.innerHTML = `<div class="lesson-video">${midia(a.video)||'<div class="no-video">'+ico("book")+'<span>Aula de leitura e prática</span></div>'}</div><div class="lesson-tabs" aria-label="Seções da aula"><button type="button" data-section="lesson-text" class="selected">${ico("book")} Conteúdo</button><button type="button" data-section="quiz">${ico("code")} Exercício</button>${a.video?`<button type="button" data-section="lesson-material">${ico("play")} Vídeo</button>`:""}</div><div id="lesson-text"><span class="eyebrow">AULA ${i+1} DE ${aulas.length}</span><h2>${esc(a.titulo)}</h2>${formatar(a.conteudo)}</div>${a.video?`<div id="lesson-material" hidden><h3>Material da aula</h3><p>${ytId(a.video)?`<a href="https://www.youtube.com/watch?v=${ytId(a.video)}" target="_blank" rel="noopener noreferrer">Assistir no YouTube ↗</a>`:/^https:\/\//i.test(a.video)?`<a href="${esc(a.video)}" target="_blank" rel="noopener noreferrer">Abrir vídeo ↗</a>`:"Vídeo disponível acima."}</p></div>`:""}<div id="quiz" hidden>${feita ? `<p class="msg ok">Questão respondida corretamente.</p><a class="btn" href="${prox}">Continuar</a>` : `<button class="btn" id="vi">Concluí a aula, ver questão</button>`}</div><div class="lesson-footer"><button type="button" class="btn" id="go-exercise">Ir para exercício ${ico("arrow")}</button></div>`;
-  const tab = id=>{box.querySelectorAll(".lesson-tabs button").forEach(b=>{const on=b.dataset.section===id;b.classList.toggle("selected",on);b.setAttribute("aria-pressed",String(on));const el=document.getElementById(b.dataset.section);if(el)el.hidden=!on;});$("#go-exercise").hidden=id==="quiz";};
-  box.querySelectorAll(".lesson-tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.section));$("#go-exercise").onclick=()=>tab("quiz");tab("lesson-text");
+  box.innerHTML = `<span class="eyebrow">Aula ${i + 1} de ${aulas.length}</span><div class="aula-cab"><h1>${esc(a.titulo)}</h1></div>${midia(a.video)}
+    <div class="abas" role="tablist"><button role="tab" id="t-cont" aria-selected="true" aria-controls="p-cont">${I("file", 18)} Conteúdo</button><button role="tab" id="t-ex" aria-selected="false" aria-controls="p-ex">${I("code", 18)} Exercício ${feita ? `<span class="selo">feito</span>` : ""}</button></div>
+    <div id="p-cont" role="tabpanel" aria-labelledby="t-cont" class="painel-aula">${formatar(a.conteudo)}<div class="row" style="margin-top:22px"><button class="btn" id="ir-ex">Ir para o exercício ${I("arrow", 18)}</button></div></div>
+    <div id="p-ex" role="tabpanel" aria-labelledby="t-ex" class="painel-aula larga" hidden><div id="quiz"></div></div>`;
+  const aba = ex => { $("#p-cont").hidden = ex; $("#p-ex").hidden = !ex; $("#t-cont").setAttribute("aria-selected", !ex); $("#t-ex").setAttribute("aria-selected", ex); };
+  $("#t-cont").onclick = () => aba(false); $("#t-ex").onclick = () => aba(true); $("#ir-ex").onclick = () => { aba(true); $("#p-ex").scrollIntoView({ block: "start" }); };
   if (a.tipo === "codigo") {
-    return exercicio(c, a, feita);
-  }
-  if (feita) return;
-  $("#vi").onclick = () => {
-    $("#quiz").innerHTML = `<form id="f"><fieldset><legend>${esc(a.pergunta)}</legend>${a.opcoes.map((o, k) => `<label class="opt"><input type="radio" name="r" value="${k}" required><span>${esc(o)}</span></label>`).join("")}</fieldset><p id="msg" role="status"></p><button class="btn">Responder</button></form>`;
+    exercicio(c, a, feita, prox);
+  } else if (feita) {
+    $("#quiz").innerHTML = `<p class="msg ok">Questão respondida corretamente.</p><a class="btn" href="${prox}">Continuar</a>`;
+  } else {
+    $("#quiz").innerHTML = `<form id="f"><fieldset><legend>${esc(a.pergunta)}</legend>${a.opcoes.map((o, k) => `<label class="opt"><input type="radio" name="r" value="${k}" required><span>${esc(o)}</span></label>`).join("")}</fieldset><p id="msg" role="status" class="msg"></p><button class="btn">Responder</button></form>`;
     form("#f", async d => {
       const r = await api("responder", { aula_id: a.id, resposta: +d.r });
       if (r.certa) ir(`#/curso/${c.id}/${a.id}`); else msg("Ainda não." + (r.dica ? " Dica: " + r.dica : ""));
     });
-  };
+  }
+  if (feita) aba(false);
 }
 
 /* exercício de código: compilado e corrigido no servidor */
-function exercicio(c, a, feita) {
+function exercicio(c, a, feita, prox) {
   const chave = `codigo:${perfil.id}:${a.id}`;
   let salvo = null; try { salvo = localStorage.getItem(chave); } catch {}
-  const abrir = () => {
-    $("#quiz").innerHTML = `<h3>Exercício</h3>${formatar(a.pergunta)}<form id="f"><label>Seu código (Python)<textarea name="codigo" class="editor" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(salvo ?? a.codigo_inicial)}</textarea></label>
-      <p class="mut">Tab recua o código. Para sair do editor pelo teclado, aperte Esc e depois Tab.</p>
-      <div class="row"><button class="btn">Executar e corrigir</button><button type="button" class="btn sec" id="reset">Restaurar código</button></div><p id="msg" role="status"></p><div id="saida"></div></form>`;
-    const t = $(".editor"), guardar = () => { try { localStorage.setItem(chave, t.value); } catch {} };
-    if(feita) $("#quiz").insertAdjacentHTML("afterbegin", `<p class="msg ok">Exercício concluído. <a href="#/curso/${c.id}">Continuar</a></p>`);
-    t.oninput = guardar;
-    let soltar = false;
-    t.onkeydown = e => {
-      if (e.key === "Escape") { soltar = true; return; }
-      if (e.key === "Tab" && !e.shiftKey && !soltar) { e.preventDefault(); t.setRangeText("    ", t.selectionStart, t.selectionEnd, "end"); guardar(); }
-      soltar = false;
-    };
-    $("#reset").onclick = () => { t.value = a.codigo_inicial; guardar(); };
-    form("#f", async d => {
-      msg("Compilando e executando…", true); $("#saida").innerHTML = "";
-      const r = await api("corrigir", { aula_id: a.id, codigo: d.codigo });
-      const bloco = (titulo, x) => x ? `<h3>${titulo}</h3><pre>${esc(x)}</pre>` : "";
-      msg(r.certa ? "Passou no teste." : `Ainda não passou. ${r.status || ""}${r.dica ? " Dica: " + r.dica : ""}`, r.certa);
-      $("#saida").innerHTML = bloco("Erro", r.erro) + bloco("Sua saída", r.saida) + (r.certa ? "" : bloco("Saída esperada", r.esperada));
-      if (r.certa) {
-        const li = document.querySelector('.trilha a[aria-current]')?.parentElement; li?.classList.add("feita");
-        $("#saida").insertAdjacentHTML("beforeend", `<button type="button" class="btn" id="seguir">Continuar</button>`);
-        $("#seguir").onclick = () => {
-          const links = [...document.querySelectorAll(".trilha a")], k = links.findIndex(l => l.hasAttribute("aria-current"));
-          ir(links[k + 1].getAttribute("href"));
-        };
-        history.replaceState(null, "", `#/curso/${c.id}/${a.id}`);
-      }
-    });
+  $("#quiz").innerHTML = `${feita ? `<p class="msg ok">Exercício concluído. <a href="${prox}">Continuar</a></p>` : ""}<h2>Exercício</h2>${formatar(a.pergunta)}<form id="f"><label>Seu código (Python)<textarea name="codigo" class="editor" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(salvo ?? a.codigo_inicial)}</textarea></label>
+    <p class="mut">Tab recua o código. Para sair do editor pelo teclado, aperte Esc e depois Tab.</p>
+    <div class="row"><button class="btn">Executar e corrigir</button><button type="button" class="btn sec" id="reset">Restaurar código</button></div><p id="msg" role="status" class="msg"></p><div id="saida"></div></form>`;
+  const t = $(".editor"), guardar = () => { try { localStorage.setItem(chave, t.value); } catch {} };
+  t.oninput = guardar;
+  let soltar = false;
+  t.onkeydown = e => {
+    if (e.key === "Escape") { soltar = true; return; }
+    if (e.key === "Tab" && !e.shiftKey && !soltar) { e.preventDefault(); t.setRangeText("    ", t.selectionStart, t.selectionEnd, "end"); guardar(); }
+    soltar = false;
   };
-  if (feita || salvo !== null) return abrir();
-  $("#quiz").innerHTML = `<button class="btn" id="vi">Concluí a aula, ver exercício</button>`;
-  $("#vi").onclick = abrir;
+  $("#reset").onclick = () => { t.value = a.codigo_inicial; guardar(); };
+  form("#f", async d => {
+    msg("Compilando e executando…", true); $("#saida").innerHTML = "";
+    const r = await api("corrigir", { aula_id: a.id, codigo: d.codigo });
+    const bloco = (titulo, x) => x ? `<h3>${titulo}</h3><pre>${esc(x)}</pre>` : "";
+    msg(r.certa ? "Passou no teste." : `Ainda não passou. ${r.status || ""}${r.dica ? " Dica: " + r.dica : ""}`, r.certa);
+    $("#saida").innerHTML = bloco("Erro", r.erro) + bloco("Sua saída", r.saida) + (r.certa ? "" : bloco("Saída esperada", r.esperada));
+    if (r.certa) {
+      const li = document.querySelector('.trilha a[aria-current]')?.parentElement; li?.classList.add("feita");
+      $("#saida").insertAdjacentHTML("beforeend", `<button type="button" class="btn" id="seguir">Continuar ${I("arrow", 18)}</button>`);
+      $("#seguir").onclick = () => {
+        const links = [...document.querySelectorAll(".trilha a")], k = links.findIndex(l => l.hasAttribute("aria-current"));
+        ir(links[k + 1].getAttribute("href"));
+      };
+      history.replaceState(null, "", `#/curso/${c.id}/${a.id}`);
+    }
+  });
 }
 
 /* ---------- certificado ---------- */
@@ -223,6 +278,7 @@ async function mostrarCertificado(v, box, codigo) {
   if (v !== vez) return;
   if (!r) { box.innerHTML = `<h2>Certificado não encontrado</h2><p>Confira o código <code>${esc(codigo)}</code>.</p>`; return; }
   const link = `${location.origin}${location.pathname}#/validar/${r.codigo}`;
+  if (!perfil) migalhas([["Validação de certificado"]]);
   box.innerHTML = `<h2>Certificado válido</h2><p>${esc(r.nome)} concluiu ${esc(r.curso_titulo)} em ${data(r.emitido_em)}.</p><canvas width="1600" height="1130" role="img" aria-label="Certificado de ${esc(r.nome)}"></canvas><div class="row"><button class="btn" id="bx">Baixar PNG</button></div><p class="mut">Link de validação: <a href="${esc(link)}">${esc(link)}</a></p>`;
   try { await Promise.race([Promise.all([document.fonts.load('700 80px "Space Grotesk"'), document.fonts.load("400 30px Inter")]), new Promise(s => setTimeout(s, 2000))]); } catch {}
   const cv = box.querySelector("canvas"), x = cv.getContext("2d");
@@ -266,36 +322,71 @@ function baixar(blob, nome) {
 }
 
 /* ---------- professor ---------- */
-async function painel(v,pag="") {
-  const cursos = await api("painel");
-  if(v!==vez)return;
-  const card=c=>`<article class="card course-card new-course"><div class="course-cover">${courseArt(c)}</div><div class="course-info"><span class="course-status">${c.publicado?"Publicado":"Rascunho"}</span><h2>${esc(c.titulo)}</h2><p class="mut">${c.horas} h · ${esc(c.descricao)}</p><a class="btn sec" href="#/editar/${c.id}${pag==="alunos"?"/alunos":pag==="aulas"||pag==="exercicios"?"/aulas":""}">${pag==="alunos"?"Ver alunos":pag==="aulas"||pag==="exercicios"?"Gerenciar aulas":"Gerenciar curso"} ${ico("arrow")}</a></div></article>`;
-  const names={cursos:"Cursos",aulas:"Aulas",exercicios:"Exercícios",alunos:"Alunos"};
-  if(names[pag]){app.innerHTML=`<div class="page-heading row entre"><div><h1>${names[pag]}</h1><p class="mut">${pag==="cursos"?"Organize seus cursos.":"Selecione um curso para acessar seus dados."}</p></div>${pag==="cursos"?'<a class="btn" href="#/editar/novo">+ Novo curso</a>':""}</div><div class="cards">${cursos.map(card).join("")||"<p>Nenhum curso cadastrado.</p>"}</div>`;return;}
-  app.innerHTML=`<div class="page-heading row entre"><div><span class="page-kicker">ÁREA DE GESTÃO</span><h1>${pag==="relatorios"?"Relatórios":pag==="certificados"?"Certificados":"Painel do professor"}</h1><p class="mut">Gerencie seus cursos e acompanhe a aprendizagem dos alunos.</p></div><a class="btn" href="#/editar/novo">+ Novo curso</a></div><div id="prof-metrics" class="mut">Carregando indicadores…</div><div class="section-heading"><h2>Gerenciar cursos</h2><a class="text-action" href="#/cursos">Ver todos →</a></div><div class="cards">${cursos.map(card).join("")||"<p>Você ainda não tem cursos.</p>"}</div>`;
-  try {
-    const m=await api("indicadoresProfessor");if(v!==vez)return;
-    const stats=[["book",cursos.filter(c=>c.publicado).length,"Cursos publicados"],["users",m.alunos,"Alunos com progresso"],["chart",m.media+"%","Média de conclusão"],["award",m.certificados,"Certificados emitidos"]];
-    $("#prof-metrics").innerHTML=`<div class="stats prof-stats">${stats.map(([i,n,t])=>`<div><span class="metric-icon">${ico(i)}</span><strong>${esc(n)}</strong><small>${t}</small></div>`).join("")}</div><div class="prof-overview"><section class="card"><h2>Progresso por curso</h2><p class="mut">Média de aulas concluídas por aluno participante.</p>${m.cursos.map(c=>`<div class="report-row"><span>${esc(c.titulo)}</span><strong>${c.media}%</strong><progress max="100" value="${c.media}" aria-label="Progresso"></progress></div>`).join("")||'<p class="mut">Nenhum curso ainda.</p>'}</section><section class="card"><h2>Certificados recentes</h2>${m.recentes.map(r=>`<a class="activity" href="#/validar/${esc(r.codigo)}"><span class="metric-icon">${ico("award")}</span><span><strong>${esc(r.nome)}</strong><small>${esc(r.curso_titulo)} · ${data(r.emitido_em)}</small></span></a>`).join("")||'<p class="mut">Nenhum certificado emitido ainda.</p>'}</section></div>${pag==="certificados"?'<p class="mut">A lista mostra os últimos certificados. Para ver todos de um curso, abra Gerenciar curso e consulte Alunos.</p>':""}`;
-  }catch(e){if(v===vez)$("#prof-metrics").innerHTML=`<p class="msg bad">Não foi possível carregar os indicadores: ${esc(traduz(e))}</p>`;}
+function grafico(semanas) {
+  const W = 640, H = 270, L = 40, R = 14, T = 14, B = 34, vals = semanas.map(s => Number(s.total));
+  const max = Math.max(...vals, 0);
+  const passo = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(p => p * 4 >= max) || Math.ceil(max / 4);
+  const topo = passo * 4, n = vals.length;
+  const x = k => L + (n === 1 ? (W - L - R) / 2 : k * (W - L - R) / (n - 1)), y = val => T + (H - T - B) * (1 - val / topo);
+  const pts = vals.map((val, k) => [x(k), y(val)]);
+  const linha = pts.map((p, k) => (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const area = `${linha} L${x(n - 1).toFixed(1)} ${y(0)} L${x(0).toFixed(1)} ${y(0)} Z`;
+  const grade = [0, 1, 2, 3, 4].map(g => `<line class="grade" x1="${L}" x2="${W - R}" y1="${y(g * passo)}" y2="${y(g * passo)}"/><text x="${L - 8}" y="${y(g * passo) + 4}" text-anchor="end">${g * passo}</text>`).join("");
+  const rotulos = semanas.map((s, k) => `<text x="${x(k)}" y="${H - 10}" text-anchor="middle">${esc(s.rotulo)}</text>`).join("");
+  const dots = pts.map((p, k) => `<circle class="ponto" cx="${p[0]}" cy="${p[1]}" r="${k === n - 1 ? 5 : 3.5}"><title>Semana de ${esc(semanas[k].rotulo)}: ${vals[k]} aulas</title></circle>`).join("");
+  return `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Aulas concluídas por semana nas últimas ${n} semanas. Total: ${vals.reduce((a, b) => a + b, 0)}.">${grade}<path class="area" d="${area}"/><path class="linha" d="${linha}"/>${dots}${rotulos}</svg>`;
 }
-async function editar(v, id, secao) {
+async function painel(v) {
+  const [r, cursos] = await Promise.all([api("resumo"), api("painel")]);
+  if (v !== vez) return;
+  migalhas([["Painel"]]);
+  const stat = (ic, rot, val) => `<div class="stat"><span class="ico-box">${I(ic, 22)}</span><div><strong>${val}</strong><small>${rot}</small></div></div>`;
+  const total = r.semanas.reduce((s, x) => s + Number(x.total), 0);
+  const atv = r.recentes.map(x => `<li><span class="ico-box">${I(x.tipo === "certificado" ? "award" : "check", 18)}</span><div><p><b>${esc(x.nome)}</b> ${x.tipo === "certificado" ? "recebeu o certificado de" : "concluiu"} ${esc(x.detalhe)}</p><small>${ha(x.quando)}</small></div></li>`).join("");
+  app.innerHTML = `<div class="titulo-pagina"><div><h1>Painel do Professor</h1><p>Acompanhe seus cursos e o desempenho dos alunos.</p></div><a class="btn" href="#/editar/novo">${I("plus", 18)} Novo curso</a></div>
+  <div class="stats">${stat("book", "Cursos publicados", Number(r.publicados))}${stat("users", "Alunos ativos", Number(r.alunos))}${stat("pie", "Média de conclusão", Number(r.media) + "%")}${stat("award", "Certificados emitidos", Number(r.certificados))}</div>
+  <div class="dois"><section class="card" aria-labelledby="h-prog"><h2 id="h-prog">Progresso dos alunos</h2><p class="mut" style="margin-top:-6px">Aulas concluídas por semana, nas últimas ${r.semanas.length} semanas${total ? "" : ". Ainda sem atividade neste período"}.</p>${grafico(r.semanas)}</section>
+  <section class="card" aria-labelledby="h-atv"><h2 id="h-atv">Atividades recentes</h2>${atv ? `<ul class="atividades">${atv}</ul>` : `<p class="mut">As conclusões de aulas e os certificados dos alunos aparecem aqui.</p>`}</section></div>
+  <div class="section-heading"><h2>Seus cursos</h2><a href="#/cursos">Gerenciar</a></div>
+  ${cursos.length ? `<div class="cards">${cursos.slice(0, 4).map(cartaoProf).join("")}</div>` : vazio("Você ainda não tem cursos", "Crie o primeiro e adicione as aulas.", `<a class="btn" href="#/editar/novo">Criar curso</a>`)}`;
+}
+const cartaoProf = c => `<a class="curso-card" href="#/editar/${c.id}">${capaCurso(c.id)}<div class="curso-corpo"><h3>${esc(c.titulo)}</h3><p><span class="chip ${c.publicado ? "" : "cinza"}">${c.publicado ? "Publicado" : "Rascunho"}</span></p><p class="mut">${c.horas} h · ${esc((c.descricao || "").slice(0, 90))}</p><div class="acoes"><span class="btn sec" style="min-height:40px;padding:8px 16px">Gerenciar curso</span></div></div></a>`;
+async function cursosProf(v) {
+  const cursos = await api("painel");
+  if (v !== vez) return;
+  migalhas([["Painel", "#/"], ["Cursos"]]);
+  app.innerHTML = `<div class="titulo-pagina"><div><h1>Cursos</h1><p>Crie, edite e publique seus cursos.</p></div><a class="btn" href="#/editar/novo">${I("plus", 18)} Novo curso</a></div>${cursos.length ? `<div class="cards">${cursos.map(cartaoProf).join("")}</div>` : vazio("Você ainda não tem cursos", "Crie o primeiro e adicione as aulas.", `<a class="btn" href="#/editar/novo">Criar curso</a>`)}`;
+}
+async function alunosPag(v) {
+  const l = await api("alunosProf");
+  if (v !== vez) return;
+  migalhas([["Painel", "#/"], ["Alunos"]]);
+  app.innerHTML = `<div class="titulo-pagina"><div><h1>Alunos</h1><p>Quem já começou algum dos seus cursos.</p></div></div>` + (!l.length ? vazio("Nenhum aluno com atividade", "Os alunos aparecem aqui depois de concluírem a primeira aula.")
+    : `<div class="card tabela"><table><thead><tr><th>Aluno</th><th>Curso</th><th style="min-width:170px">Progresso</th><th>Última atividade</th><th>Certificado</th></tr></thead><tbody>${l.map(a => `<tr><td><b>${esc(a.nome)}</b><br><span class="mut">${esc(a.email)}</span></td><td>${esc(a.curso)}</td><td><div class="prog-linha"><progress max="${a.total || 1}" value="${a.feitas}" aria-label="Progresso de ${esc(a.nome)}"></progress><b>${pct(a.feitas, a.total)}%</b></div></td><td>${ha(a.ultima)}</td><td>${a.certificado ? `<a href="#/validar/${esc(a.certificado)}">${esc(a.certificado)}</a>` : `<span class="chip cinza">Pendente</span>`}</td></tr>`).join("")}</tbody></table></div>`);
+}
+async function editar(v, id) {
   const novo = id === "novo";
   const { curso: c, aulas, turma, respostas } = novo
     ? { curso: { titulo:"", descricao:"", horas:1, publicado:false }, aulas: [], turma: [], respostas: [] }
     : await api("editar", { id: +id });
   if (v !== vez) return;
-  app.innerHTML = `<p><a href="#/">Voltar ao painel</a></p><h1>${novo ? "Novo curso" : esc(c.titulo)}</h1>
+  migalhas([["Painel", "#/"], ["Cursos", "#/cursos"], [novo ? "Novo curso" : c.titulo]]);
+  app.innerHTML = `<div class="titulo-pagina"><div><h1>${novo ? "Novo curso" : esc(c.titulo)}</h1><p>Dados do curso, aulas, vídeos e alunos.</p></div></div>
   <form class="card" id="f"><label>Título<input name="titulo" required minlength="2" maxlength="100" value="${esc(c.titulo)}"></label>
     <label>Descrição<textarea name="descricao" rows="2">${esc(c.descricao)}</textarea></label>
     <label>Carga horária<input name="horas" type="number" min="1" max="2000" required value="${c.horas}"></label>
     <label class="row"><input type="checkbox" name="publicado" ${c.publicado ? "checked" : ""}> Publicado (visível para os alunos)</label>
     <p id="msg" role="status"></p><div class="row"><button class="btn">Salvar curso</button>${novo ? "" : `<button type="button" class="btn perigo" id="apagar">Apagar curso</button>`}</div></form>
-  ${novo ? "" : `<section class="card" id="gerenciar-aulas"><div class="row entre"><h2>Aulas</h2><a class="btn" href="#/aula/${c.id}/nova">Nova aula</a></div><div class="tabela"><table><tbody>${aulas.map((a, i) =>
+  ${novo ? "" : `<section class="card"><div class="row entre"><h2>Aulas</h2><a class="btn" href="#/aula/${c.id}/nova">Nova aula</a></div><div class="tabela"><table><tbody>${aulas.map((a, i) =>
     `<tr><td>${i + 1}</td><td>${esc(a.titulo)}</td><td><div class="row"><button class="btn sec" data-mv="${a.id}" data-s="-1" ${i ? "" : "disabled"} aria-label="Subir aula">↑</button><button class="btn sec" data-mv="${a.id}" data-s="1" ${i < aulas.length - 1 ? "" : "disabled"} aria-label="Descer aula">↓</button><a class="btn sec" href="#/aula/${c.id}/${a.id}">Editar</a></div></td></tr>`).join("") || "<tr><td>Nenhuma aula. Adicione a primeira.</td></tr>"}</tbody></table></div></section>
-  <section class="card" id="gerenciar-alunos"><div class="row entre"><h2>Alunos</h2>${turma.length ? `<button class="btn sec" id="csv">Exportar CSV</button>` : ""}</div>${turma.length ? `<div class="tabela"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Progresso</th><th>Certificado</th><th>Senha</th></tr></thead><tbody>${turma.map(t =>
+  <section class="card"><div class="row entre"><h2>Alunos</h2>${turma.length ? `<button class="btn sec" id="csv">Exportar CSV</button>` : ""}</div>${turma.length ? `<div class="tabela"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Progresso</th><th>Certificado</th><th>Senha</th></tr></thead><tbody>${turma.map(t =>
     `<tr><td>${esc(t.nome)}</td><td>${esc(t.email)}</td><td>${t.feitas}/${t.total}</td><td>${t.certificado ? `<a href="#/validar/${esc(t.certificado)}">${esc(t.certificado)}</a>` : "Pendente"}</td><td><button type="button" class="btn sec" data-senha="${esc(t.id)}">Gerar nova</button></td></tr>`).join("")}</tbody></table></div>` : "<p>Os alunos aparecem aqui quando acertam o primeiro exercício.</p>"}
   ${respostas.length ? `<h3>Códigos enviados</h3>${respostas.map(r => `<details><summary>${esc(r.nome)}: ${esc(r.aula)}</summary><pre>${esc(r.resposta)}</pre></details>`).join("")}` : ""}</section>
+  <form class="card" id="fv"><h2>Vídeos das aulas</h2><p class="mut">Um link por aula, na ordem. Aceita link normal, compartilhado (youtu.be), Shorts, Live ou arquivo .mp4. Para preencher tudo de uma vez, cole os links na caixa abaixo, um por linha, e use "Distribuir links".</p>
+    <label>Colar vários links<textarea id="lote" rows="4" placeholder="https://youtu.be/...&#10;https://www.youtube.com/watch?v=..."></textarea></label>
+    <div class="row" style="margin-bottom:16px"><button type="button" class="btn sec" id="distribuir">Distribuir links nas aulas</button><button type="button" class="btn sec" id="limpar-v">Limpar todos</button></div>
+    ${aulas.length ? `<div class="tabela"><table><thead><tr><th>#</th><th>Aula</th><th style="min-width:300px">Link do vídeo</th><th></th></tr></thead><tbody>${aulas.map((a, i) => `<tr><td>${i + 1}</td><td>${esc(a.titulo)}</td><td><input class="vid" data-id="${a.id}" value="${esc(a.video || "")}" aria-label="Link do vídeo da aula ${i + 1}" placeholder="Sem vídeo" style="margin:0"></td><td class="mut vst" aria-live="polite"></td></tr>`).join("")}</tbody></table></div>` : `<p class="mut">Adicione aulas primeiro.</p>`}
+    <p id="msg" role="status" class="msg"></p><button class="btn" ${aulas.length ? "" : "disabled"}>Salvar vídeos</button></form>
   <form class="card" id="fy"><h2>Importar playlist do YouTube</h2><p class="mut">Cada vídeo vira uma aula, na ordem da playlist. Depois, preencha o exercício de cada aula. O curso volta a rascunho até você publicar de novo.</p><label>Link da playlist<input name="url" type="url" required placeholder="https://www.youtube.com/playlist?list=..."></label><p id="msg" role="status"></p><button class="btn sec">Importar vídeos</button></form>
   <form class="card" id="fs"><h2>Aluno esqueceu a senha</h2><label>E-mail do aluno<input name="email" type="email" required></label><p id="senha-nova" role="status"></p><button class="btn sec">Gerar senha temporária</button></form>`}`;
   form("#f", async d => {
@@ -304,11 +395,28 @@ async function editar(v, id, secao) {
     if (novo) ir(`#/editar/${r.id}`); else msg("Curso salvo.", true);
   });
   if (novo) return;
-  if(secao==="aulas"||secao==="alunos") document.getElementById("gerenciar-"+secao)?.scrollIntoView({block:"start"});
   confirmar($("#apagar"), async () => { await api("apagarCurso", { id: c.id }); ir("#/"); });
   app.querySelectorAll("[data-mv]").forEach(b => b.onclick = async () => {
     b.disabled = true;
     try { await api("moverAula", { id: +b.dataset.mv, sentido: +b.dataset.s }); rota(); } catch (e) { msg(traduz(e)); }
+  });
+  const vids = () => [...app.querySelectorAll(".vid")];
+  const marcar = i => { const ok = !i.value.trim() || ytId(i.value) || (/^https:\/\//i.test(i.value.trim()) && /\.mp4(\?|$)/i.test(i.value)); i.closest("tr").querySelector(".vst").textContent = !i.value.trim() ? "" : ok ? "✓ válido" : "link inválido"; i.setAttribute("aria-invalid", !ok); };
+  vids().forEach(i => { marcar(i); i.oninput = () => marcar(i); });
+  $("#distribuir").onclick = () => {
+    alvoMsg = $("#fv [role=status]");
+    const links = $("#lote").value.split(/\s*\n\s*/).map(x => x.trim()).filter(Boolean), campos = vids();
+    if (!links.length) return msg("Cole ao menos um link na caixa.");
+    campos.forEach((i, k) => { if (links[k] !== undefined) { i.value = links[k]; marcar(i); } });
+    msg(links.length > campos.length ? `${links.length} links colados, mas o curso tem só ${campos.length} aulas. Os últimos ${links.length - campos.length} ficaram de fora.` : `${links.length} link(s) distribuídos. Confira e clique em Salvar vídeos.`, links.length <= campos.length);
+  };
+  $("#limpar-v").onclick = () => vids().forEach(i => { i.value = ""; marcar(i); });
+  form("#fv", async () => {
+    const ruins = vids().filter(i => i.getAttribute("aria-invalid") === "true");
+    if (ruins.length) { ruins[0].focus(); throw new Error(`${ruins.length} link(s) inválido(s). Corrija os marcados na tabela.`); }
+    await api("salvarVideos", { curso_id: c.id, videos: vids().map(i => ({ id: +i.dataset.id, video: i.value.trim() })) });
+    vids().forEach(i => { const y = ytId(i.value); if (y) i.value = "https://www.youtube.com/watch?v=" + y; });
+    msg("Vídeos salvos.", true);
   });
   form("#fy", async d => { await api("importarPlaylist", { curso_id: c.id, url: d.url }); rota(); });
   form("#fs", async (d) => { const r = await api("redefinirSenha", { aluno: "", email: d.email }); msg2(`Senha temporária de ${d.email}: ${r.senha}`); });
@@ -328,7 +436,8 @@ async function editarAula(v, cursoId, id) {
     : await api("aula", { id: +id });
   if (v !== vez) return;
   const area = (nome, rotulo, valor, linhas) => `<label>${rotulo}<textarea name="${nome}" class="editor" rows="${linhas}" spellcheck="false">${esc(valor)}</textarea></label>`;
-  app.innerHTML = `<p><a href="#/editar/${+cursoId}">Voltar ao curso</a></p><h1>${nova ? "Nova aula" : "Editar aula"}</h1><form class="card" id="f">
+  migalhas([["Painel", "#/"], ["Cursos", "#/cursos"], ["Curso", `#/editar/${+cursoId}`], [nova ? "Nova aula" : "Editar aula"]]);
+  app.innerHTML = `<div class="titulo-pagina"><div><h1>${nova ? "Nova aula" : "Editar aula"}</h1></div></div><form class="card" id="f">
     <label>Título<input name="titulo" required value="${esc(a.titulo)}"></label>
     <label>Link do vídeo (opcional, YouTube ou .mp4)<input name="video" type="text" placeholder="https://www.youtube.com/watch?v=..." value="${esc(a.video)}"></label>
     <p class="mut">Cole um link normal, compartilhado, Shorts ou Live. A prévia aparece automaticamente.</p><div class="row"><button type="button" class="btn sec" id="yt">Usar título do YouTube</button><span class="mut" id="ytinfo" role="status"></span></div><div id="prev">${midia(a.video)}</div>
@@ -367,27 +476,35 @@ async function editarAula(v, cursoId, id) {
   if (!nova) confirmar($("#apagar"), async () => { await api("apagarAula", { id: a.id }); ir(`#/editar/${+cursoId}`); });
 }
 
+
 /* ---------- navegação ---------- */
 async function rota() {
   const v = ++vez;
   const [, pag = "", p1, p2] = location.hash.startsWith("#/") ? location.hash.split("/") : [];
-  document.body.classList.toggle("signed-in", !!perfil); $("#conta").innerHTML = perfil ? `<a class="profile-chip" href="#/senha" aria-label="Perfil e configurações"><span class="profile-avatar">${esc(perfil.nome.trim().slice(0,1).toUpperCase())}</span><span class="profile-details"><strong>${esc(perfil.nome)}</strong><small>${perfil.papel === "professor" ? "Professor" : "Aluno"}</small></span></a><button class="btn sec" id="sair">Sair</button>` : "";
-  if ($("#sair")) $("#sair").onclick = async () => { await api("sair"); perfil = null; if (location.hash === "#/") rota(); else location.hash = "#/"; };
-  navLayout(pag);
+  document.body.classList.toggle("signed-out", !perfil && pag !== "validar");
+  if (perfil) {
+    montarMenu(pag);
+    $("#conta").innerHTML = `<span class="nome">${esc(perfil.nome)}</span><span class="avatar" aria-hidden="true">${esc(perfil.nome.trim()[0] || "?").toUpperCase()}</span>`;
+  }
+  $("#sair").onclick = async () => { await api("sair"); perfil = null; if (location.hash === "#/") rota(); else location.hash = "#/"; };
   try {
     if (pag === "validar") {                                  // página pública
+      if (!perfil) { app.innerHTML = `<div class="pagina-publica"><section class="card" id="cert">Conferindo…</section></div>`; return await mostrarCertificado(v, $("#cert"), p1 || ""); }
       app.innerHTML = `<section class="card" id="cert">Conferindo…</section>`;
       return await mostrarCertificado(v, $("#cert"), p1 || "");
     }
     if (!perfil) return telaEntrar();
-    if (pag === "senha") return telaSenha();
     const prof = perfil.papel === "professor";
+    if (pag === "senha") return telaSenha();
+    if (pag === "cursos") return await cursosPag(v);
+    if (pag === "certificados") return await certificadosPag(v);
+    if (pag === "alunos" && prof) return await alunosPag(v);
     if (pag === "curso") return await curso(v, +p1, p2);
-    if (pag === "editar" && prof) return await editar(v, p1, p2);
+    if (pag === "editar" && prof) return await editar(v, p1);
     if (pag === "aula" && prof) return await editarAula(v, p1, p2);
-    await inicio(v,pag);
+    await inicio(v);
   } catch (e) {
-    if (v === vez) app.innerHTML = `<p class="msg bad">${esc(traduz(e))}</p><p><a href="#/">Voltar ao início</a></p>`;
+    if (v === vez) { migalhas([["Início", "#/"], ["Erro"]]); app.innerHTML = `<p class="msg bad">${esc(traduz(e))}</p><p><a href="#/">Voltar ao início</a></p>`; }
   }
 }
 async function sessao() {
@@ -396,24 +513,9 @@ async function sessao() {
 }
 
 document.title = CFG.escola || "Trilha"; $(".marca-nome").textContent = document.title;
-window.addEventListener("hashchange", () => { if (location.hash.startsWith("#/")) { window.scrollTo(0,0); rota(); } });
-$("#menu-toggle").onclick=()=>{const on=document.body.classList.toggle("nav-open");$("#menu-toggle").setAttribute("aria-expanded",String(on));};
-$("#nav-scrim").onclick=()=>{document.body.classList.remove("nav-open");$("#menu-toggle").setAttribute("aria-expanded","false");};
+window.addEventListener("hashchange", () => { if (location.hash.startsWith("#/")) rota(); });
 sessao();
 
-const tema = document.querySelector("#tema");
-try { const t = localStorage.getItem("trilha-tema"); if(t === "light" || t === "dark") document.documentElement.dataset.theme=t; } catch {}
-tema.onclick = () => { const atual = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); const novo = atual === "dark" ? "light" : "dark"; document.documentElement.dataset.theme=novo; try {localStorage.setItem("trilha-tema",novo);} catch {} };
-
-/* Proteção de texto da interface: não interfere nos campos editáveis. */
-function campoEditavel(alvo) {
-  return !!(alvo instanceof Element && (alvo.closest("textarea,input,[contenteditable='true'],[contenteditable=''],[contenteditable='plaintext-only']") || alvo.isContentEditable));
-}
-for (const tipo of ["copy", "cut", "contextmenu", "selectstart", "dragstart"]) {
-  document.addEventListener(tipo, e => {
-    if (!campoEditavel(e.target) && !((tipo === "copy" || tipo === "cut") && campoEditavel(document.activeElement) && !String(window.getSelection() || ""))) e.preventDefault();
-  }, true);
-}
-document.addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && ["a", "c", "x"].includes(e.key.toLowerCase()) && !campoEditavel(e.target)) e.preventDefault();
-}, true);
+const tema = $("#tema");
+try { const t = localStorage.getItem("trilha-tema"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
+tema.onclick = () => { const atual = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); const novo = atual === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = novo; try { localStorage.setItem("trilha-tema", novo); } catch {} };
